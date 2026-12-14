@@ -396,7 +396,7 @@ details.faq p{margin:0 0 12px;color:var(--mute);font-size:15px}
 .aubtns svg,.btn.wide svg{width:20px;height:20px}
 .btn.pri svg{color:inherit}
 .btn svg{width:20px;height:20px;flex:none;vertical-align:-4px}
-a.btn{text-decoration:none;color:inherit}a.btn.pri{color:#fff}.rmd .btn,a.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px}.rmd h3{margin:0}.rcprev{border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:0 0 14px;min-height:120px;display:grid;place-items:center;background:#fff}.rcprev img{width:100%;display:block}.savedcard+.btns .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px}#rcimg,#rcpdf{display:inline-flex;align-items:center;justify-content:center;gap:8px}
+a.btn{text-decoration:none;color:inherit}a.btn.pri{color:#fff}.rmd .btn,a.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px}.rmd h3{margin:0}.dsum .dsh{display:flex;align-items:baseline;justify-content:space-between;gap:8px}.dsum h3{margin:0}.dsg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}.dsg>div{background:var(--tint);border-radius:12px;padding:10px}.dsg .lab{display:block;font-size:12.5px;color:var(--mute)}.dsg b{display:block;font-size:clamp(13px,3.9vw,16px);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dsum .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px}.rcprev{border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:0 0 14px;min-height:120px;display:grid;place-items:center;background:#fff}.rcprev img{width:100%;display:block}.savedcard+.btns .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px}#rcimg,#rcpdf{display:inline-flex;align-items:center;justify-content:center;gap:8px}
 .btn.wide svg,.aubtns svg{width:20px;height:20px}
 .aucode{position:relative;margin:10px 0 12px}
 .aucode input{position:absolute;inset:0;width:100%;height:100%;opacity:.01;border:0;font-size:16px;caret-color:transparent;color:transparent;background:transparent}
@@ -1147,7 +1147,7 @@ function vHome(){
   if(!S.books.length){
     body=(isMember()?acctCard()+sharedHome():tips+sharedHome())+`<div class="empty"><b>${isMember()?'Or keep your own book':'Start your first book'}</b>Keep one book for each shop, customer, site or project, and record every naira that comes in or goes out.<div class="btns" style="margin-top:18px;justify-content:center"><button class="btn pri" data-act="newbook">Create a book</button><button class="btn" data-act="sample">Try with sample data</button></div></div>`;
   }else{
-    body=tips+(isMember()?acctCard():'')+sharedHome()+add+`<div class="sec"><span>Your books</span><select class="chip" id="bs" aria-label="Sort books" style="min-height:34px;font-size:13px"><option value="recent" ${HS.s==='recent'?'selected':''}>Last updated</option><option value="name" ${HS.s==='name'?'selected':''}>Name A to Z</option><option value="high" ${HS.s==='high'?'selected':''}>Highest balance</option><option value="low" ${HS.s==='low'?'selected':''}>Lowest balance</option></select></div>
+    body=tips+(isMember()?acctCard():'')+daySummary()+sharedHome()+add+`<div class="sec"><span>Your books</span><select class="chip" id="bs" aria-label="Sort books" style="min-height:34px;font-size:13px"><option value="recent" ${HS.s==='recent'?'selected':''}>Last updated</option><option value="name" ${HS.s==='name'?'selected':''}>Name A to Z</option><option value="high" ${HS.s==='high'?'selected':''}>Highest balance</option><option value="low" ${HS.s==='low'?'selected':''}>Lowest balance</option></select></div>
     ${S.books.length>3?`<div class="search" style="margin-bottom:6px">${I.srch}<input id="bq" type="search" placeholder="Search books" value="${esc(HS.q)}" aria-label="Search books"></div>`:''}
     <div class="list">${list.map(({b,t,u})=>{const mc=b.members.length;return`<button class="row" data-open="${esc(b.id)}"><span class="av">${mc?I.ppl:ini(b.name)}</span><span class="grow"><span class="t" style="display:block">${esc(b.name)}</span><span class="m">${mc?(mc+1)+' people · ':''}Updated ${esc(ago(u))}</span></span><span class="amt ${t.n<0?'neg':'pos'}">${esc(fm(t.n))}</span></button>`}).join('')||'<div class="empty">No book matches that search.</div>'}</div>
     <div style="margin-top:14px"><div class="m">Not sure how to set up your books?</div><button class="lnk" data-act="sample">Explore a sample business ${I.chev}</button></div>`;
@@ -1155,6 +1155,20 @@ function vHome(){
   app.innerHTML=header(esc(st.biz||st.name||'Daybook'),st.biz||st.name?'Daybook':'','',`<button class="ib" data-act="newmember" aria-label="Add a person to your team">${I.addp}</button>`,hero)+`<main>${body}</main>`;
   dock.innerHTML=tabs('home');
 }
+
+/* ---------- daily summary: today's cash in, cash out and balance ---------- */
+function dayTot(d){return totals(S.entries.filter(e=>e.date===d&&book(e.bookId)))}
+function dayText(d,t){const st=S.settings;return`${st.biz||st.name||'Daybook'}, ${fd(d)}\nCash in: ${fm(t.i)}\nCash out: ${fm(t.o)}\nBalance for the day: ${fm(t.n)}`}
+function daySummary(){const d=today(),t=dayTot(d),n=S.entries.filter(e=>e.date===d&&book(e.bookId)).length;const eve=new Date().getHours()>=18;
+  const y=new Date();y.setDate(y.getDate()-1);const yd=ds(y),yt=dayTot(yd);
+  const cell=(l,v,c)=>`<div><span class="lab">${l}</span><b class="${c}">${esc(fm(v))}</b></div>`;
+  return`<div class="card dsum"><div class="dsh"><h3>${eve?'Today’s summary':'Today so far'}</h3><span class="m">${esc(fd(d))}</span></div>
+  <div class="dsg">${cell('Cash in',t.i,'pos')}${cell('Cash out',t.o,'neg')}${cell('Balance',t.n,t.n<0?'neg':'')}</div>
+  <p class="m" style="margin:8px 0 0">${n?n+(n===1?' entry today.':' entries today.'):'No entries yet today.'}${yt.i||yt.o?' Yesterday: '+esc(fm(yt.i))+' in, '+esc(fm(yt.o))+' out.':''}</p>
+  ${eve&&n?`<div class="btns" style="margin-top:10px"><button class="btn" data-act="dayshare">${I.share}Share today’s summary</button></div>`:''}</div>`}
+async function dayShare(){const d=today(),txt=dayText(d,dayTot(d));
+  try{if(navigator.share){await navigator.share({text:txt});return}}catch(e){if(e&&e.name==='AbortError')return}
+  try{await navigator.clipboard.writeText(txt);toast('Copied. Paste it in WhatsApp or a text')}catch(e){toast('Sharing is not available here.')}}
 
 /* ---------- one book ---------- */
 function filtered(bid){
@@ -1988,7 +2002,7 @@ const ACT={back,close,
   bookset:()=>go('bookset',V.id),renamebook:()=>bookForm(book(V.id)),roles:rolesInfo,profile:profileSheet,
   bookreport:()=>{const id=V.id;close();R.book=id;if(V.n==='book'){R.r=F.r;R.from=F.from;R.to=F.to}else R.r='all';stack.length=0;V={n:'report'};render();toTop()},
   delbook:()=>{const b=book(V.id);const n=S.entries.filter(e=>e.bookId===b.id).length;confirmBox(`Delete ${b.name} and its ${n} ${n===1?'entry':'entries'}?`,'Delete book',()=>{const es=S.entries.filter(e=>e.bookId===b.id);S.books=S.books.filter(z=>z!==b);S.entries=S.entries.filter(e=>e.bookId!==b.id);V={n:'home'};stack.length=0;commit();toast('Book deleted',()=>{S.books.push(b);S.entries.push(...es);commit()})})},
-  newparty:()=>partyForm(),remindwa:()=>remindSheet('wa'),remindsms:()=>remindSheet('sms'),editparty:()=>partyForm(party(V.id)),
+  newparty:()=>partyForm(),dayshare:dayShare,remindwa:()=>remindSheet('wa'),remindsms:()=>remindSheet('sms'),editparty:()=>partyForm(party(V.id)),
   csv:()=>{const D=reportData();saveFile(slug(D.title)+'-report-'+today()+'.csv',makeCSV(D),'#dlmsg')},
   backup:doBackup,
   addcat:()=>{sheet(`<h2><span class="grow">Add category</span>${xBtn()}</h2><form id="cf"><div class="f"><label for="cn">Category name</label><input id="cn" maxlength="40" required></div><div class="btns"><button class="btn pri">Add</button></div></form>`);$('#cf').onsubmit=ev=>{ev.preventDefault();const n=$('#cn').value.trim();if(n&&!S.settings.cats.includes(n))S.settings.cats.push(n);close();commit()}},
