@@ -620,7 +620,8 @@ addEventListener('online',()=>netBack());
 addEventListener('offline',()=>{NET.on=false;netPill()});
 setTimeout(netPill,0);
 setInterval(()=>{if(navigator.onLine===false||!AU.user)return;if(!NET.on||NET.waitAuth||(CL.col&&(CL.state==='off'||CL.state==='error')))netBack()},30000);
-/* ---------- payments: ₦500 a month to share books (Paystack, through the paystack Edge Function) ---------- */
+/* ---------- payments: the book owner pays ₦1,200 a month to share books; members never pay (Paystack, through the paystack Edge Function) ---------- */
+const PRICE='₦1,200';
 const PAY={me:null,loaded:false,pending:[],busy:0,nudged:false};
 (function(){try{const q=new URLSearchParams(location.search);const r=q.get('reference')||q.get('trxref');if(r!==null){if(/^[A-Za-z0-9._=-]{1,100}$/.test(r))sessionStorage.setItem('daybook-payref',r);history.replaceState(null,'',location.pathname+location.hash)}}catch(e){}})();
 const payOn=()=>WEB&&!!AU.sb&&!!AU.user;
@@ -651,21 +652,17 @@ async function payInit(){if(!payOn())return;let ref='';try{ref=sessionStorage.ge
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){payReset();payLoad();payBack()}});
   payBack();
 }
-function payNudge(){if(PAY.nudged||!payOn()||payActive()||!PAY.pending.length)return;
-  const t0=Date.now();const tick=()=>{if(payActive())return;if(!layer.innerHTML&&!HW&&!locked()&&!document.querySelector('.splash')&&AU.ready){PAY.nudged=true;paySheet('member');return}if(Date.now()-t0<60000)setTimeout(tick,1500)};setTimeout(tick,1200)}
-const PAYNOTE='Pay by bank transfer to the account number Paystack shows you, or by card or USSD. Each payment opens sharing for 30 days. Pay again before it ends to keep shared books open.';
+function payNudge(){} // members never pay, so nobody is asked to pay when a book is shared with them
+const PAYNOTE='Pay by bank transfer to the account number Paystack shows you, or by card or USSD. Each payment opens sharing for 30 days. Pay again before it ends to keep your shared books open.';
 function paySheet(kind){
-  const p=PAY.pending[0];const who=p?esc(p.owner||'Someone'):'';const n=PAY.pending.reduce((a,x)=>a+(x.books||0),0);
   const renew=payActive();
-  const h=renew?'Pay for 30 more days':kind==='owner'?'Add people for ₦500 a month':kind==='member'&&p?'Open the book '+who+' shared':'Share books for ₦500 a month';
-  const t=renew?'You are paid until '+esc(payDate())+'. Paying ₦500 now adds 30 days after that date, so you lose nothing by paying early.'
-    :kind==='owner'?'Using Daybook on your own is free. To add people to your books, you pay ₦500 a month, and each person you add pays ₦500 a month too. Shared books stay open while both of you are paid up.'
-    :kind==='member'&&p?who+' added you to '+(n===1?'a book':n+' books')+'. Pay ₦500 to open '+(n===1?'it':'them')+' and add entries for 30 days. Your own books stay free.'
-    :'Using Daybook on your own is free. Paying ₦500 lets you add people to your books and open books others share with you for 30 days. Both people in a shared book pay.';
-  sheet(`<div class="inst pay"><div class="sp-tile sm">${LOGO}</div><h2>${h}</h2><p class="m">${t}</p><div class="btns"><button class="btn" data-act="close">Not now</button><button class="btn pri" id="paygo">Pay ₦500</button></div><p class="note">${PAYNOTE}</p></div>`,true);
+  const h=renew?'Pay for 30 more days':kind==='owner'?'Add people for '+PRICE+' a month':'Share books for '+PRICE+' a month';
+  const t=renew?'You are paid until '+esc(payDate())+'. Paying '+PRICE+' now adds 30 days after that date, so you lose nothing by paying early.'
+    :'Using Daybook on your own is free. To add people to your books, you pay '+PRICE+' a month and can add as many people as you want. The people you add never pay.';
+  sheet(`<div class="inst pay"><div class="sp-tile sm">${LOGO}</div><h2>${h}</h2><p class="m">${t}</p><div class="btns"><button class="btn" data-act="close">Not now</button><button class="btn pri" id="paygo">Pay ${PRICE}</button></div><p class="note">${PAYNOTE}</p></div>`,true);
   $('#paygo').onclick=payStart}
 function payFree(){return!PAY.busy||Date.now()-PAY.busy>15000}
-function payReset(){PAY.busy=0;const b=$('#paygo');if(b){b.disabled=false;b.textContent='Pay ₦500'}}
+function payReset(){PAY.busy=0;const b=$('#paygo');if(b){b.disabled=false;b.textContent='Pay '+PRICE}}
 async function payBack(){let o=null;try{o=JSON.parse(localStorage.getItem('daybook-payopen')||'null')}catch(e){}
   if(!o||typeof o.ref!=='string'||!payOn()||!AU.user)return;if(Date.now()-(o.at||0)>3*3600e3||o.uid!==AU.user.id){try{localStorage.removeItem('daybook-payopen')}catch(e){}return}
   try{const r=await payCall('verify',{reference:o.ref});if(r&&r.active){try{localStorage.removeItem('daybook-payopen')}catch(e){}await payLoad();payDone()}}catch(e){}}
@@ -676,18 +673,18 @@ async function payStart(){if(!payFree())return;PAY.busy=Date.now();const b=$('#p
     throw new Error('Paystack did not open. Try again.')}
   catch(e){toast(e.message)}
   payReset()}
-function payDone(){try{localStorage.removeItem('daybook-payopen')}catch(e){}sheet(`<div style="text-align:center;padding-top:10px"><div class="okc">${I.check}</div><h2 style="justify-content:center">Payment received</h2><p class="m" style="margin:0 0 16px">You're paid until ${esc(payDate())}. You can add people to your books, and books shared with you open once their owner is paid up too. Daybook reminds you 3 days before it ends.</p></div><div class="btns"><button class="btn pri" data-act="close">Got it</button></div>`,true)}
+function payDone(){try{localStorage.removeItem('daybook-payopen')}catch(e){}sheet(`<div style="text-align:center;padding-top:10px"><div class="okc">${I.check}</div><h2 style="justify-content:center">Payment received</h2><p class="m" style="margin:0 0 16px">You're paid until ${esc(payDate())}. You can add as many people to your books as you want, and they never pay. Daybook reminds you 3 days before it ends.</p></div><div class="btns"><button class="btn pri" data-act="close">Got it</button></div>`,true)}
 async function payManage(){if(!payFree())return;PAY.busy=Date.now();
   try{const r=await payCall('manage');if(r&&typeof r.url==='string'&&/^https:\/\/([a-z0-9-]+\.)*paystack\.(com|co)\//i.test(r.url)){const w=window.open(r.url,'_blank','noopener');if(!w)location.href=r.url}else throw new Error('Paystack did not open. Try again.')}
   catch(e){toast(e.message)}PAY.busy=0}
 function payCard(){if(!payOn())return'';const a=payActive(),d=payDaysLeft(),had=!!paidUntil(PAY.me);
-  const line=!PAY.loaded?'Checking…':a?'Paid until '+payDate()+' ('+(d===1?'1 day':d+' days')+' left). Pay again any time to add 30 more days.':had?'Ended on '+payDate()+'. Shared books are closed until you pay again. Your own books stay free.':'Daybook is free on your own. Sharing books costs ₦500 for 30 days for each person.';
-  return`<div class="card"><h3>Sharing payment</h3><p>${esc(line)}</p><div class="btns"><button class="btn${a?'':' pri'}" data-act="paysub">${a||had?'Pay again':'Pay ₦500'}</button></div><p class="note" style="margin:10px 0 0">Bank transfer, card or USSD through Paystack.</p></div>`}
+  const line=!PAY.loaded?'Checking…':a?'Paid until '+payDate()+' ('+(d===1?'1 day':d+' days')+' left). Pay again any time to add 30 more days.':had?'Ended on '+payDate()+'. Books you share are closed to your people until you pay again. Your own books stay free.':'Daybook is free on your own. To add people to your books, you pay '+PRICE+' a month. The people you add never pay.';
+  return`<div class="card"><h3>Sharing payment</h3><p>${esc(line)}</p><div class="btns"><button class="btn${a?'':' pri'}" data-act="paysub">${a||had?'Pay again':'Pay '+PRICE}</button></div><p class="note" style="margin:10px 0 0">Bank transfer, card or USSD through Paystack.</p></div>`}
 function payReminderHtml(){if(!payOn()||!PAY.loaded||!payActive())return'';const d=payDaysLeft();if(d>3)return'';
-  return`<div class="card"><h3>Your sharing ends ${d<=1?'tomorrow':'in '+d+' days'}</h3><p>You're paid until ${esc(payDate())}. Pay ₦500 to keep shared books open for 30 more days.</p><div class="btns"><button class="btn pri" data-act="paysub">Pay again</button></div></div>`}
-function payLockedHtml(){if(!payOn())return'';const mine=payActive();const rem=payReminderHtml();if(!PAY.pending.length)return rem;
-  return rem+PAY.pending.filter(p=>!mine||!p.owner_active).map(p=>{const who=esc(p.owner||'Someone'),n=p.books||1;
-    return`<div class="card"><h3>${who} shared ${n===1?'a book':n+' books'} with you</h3><p>${!mine?'Pay ₦500 to open '+(n===1?'it':'them')+' and add entries for 30 days.':who+'’s payment has ended, so '+(n===1?'this book is':'these books are')+' closed until they pay again.'}</p>${!mine?'<div class="btns"><button class="btn pri" data-act="paysub">Pay ₦500</button></div>':''}</div>`}).join('')}
+  return`<div class="card"><h3>Your sharing ends ${d<=1?'tomorrow':'in '+d+' days'}</h3><p>You're paid until ${esc(payDate())}. Pay ${PRICE} to keep your shared books open for 30 more days.</p><div class="btns"><button class="btn pri" data-act="paysub">Pay again</button></div></div>`}
+function payLockedHtml(){if(!payOn())return'';const rem=payReminderHtml();if(!PAY.pending.length)return rem;
+  return rem+PAY.pending.filter(p=>!p.owner_active).map(p=>{const who=esc(p.owner||'Someone'),n=p.books||1;
+    return`<div class="card"><h3>${who} shared ${n===1?'a book':n+' books'} with you</h3><p>${n===1?'It opens':'They open'} once ${who} pays for sharing. You don’t need to pay anything.</p></div>`}).join('')}
 function payBlock(next){if(!payOn())return false;if(payActive())return false;
   if(!PAY.loaded){payLoad().then(()=>{if(payActive())next();else paySheet('owner')});return true}
   paySheet('owner');return true}
@@ -1969,16 +1966,14 @@ function rolePick(t,bid,isNew,curRole){
     const m=b.members.find(z=>z.tid===t.id);
     if(m){m.role=role;logA(b.id,'changed '+t.name+'’s role to '+ROLES[role].n);close();commit();toast(t.name+' is now '+ROLES[role].n);return}
     b.members.push({tid:t.id,role,added:Date.now()});b.access='team';logA(b.id,'added '+t.name+' as '+ROLES[role].n);close();commit();
-    sheet(`<div style="text-align:center;padding-top:10px"><div class="okc">${I.check}</div><h2 style="justify-content:center">${esc(t.name)} added as ${ROLES[role].n}</h2><p class="m" style="margin:0 0 16px">This book has ${b.members.length+1} people now. ${t.uid&&WEB?'<span id="addmsg">Checking whether '+esc(t.name)+' has paid…</span>':t.uid?esc(t.name)+' can open it on their own phone now.':SH.owner&&SH.db?esc(t.name)+' gets it once they register with this email or number.':esc(t.name)+' is also on your team list.'}</p></div>
+    sheet(`<div style="text-align:center;padding-top:10px"><div class="okc">${I.check}</div><h2 style="justify-content:center">${esc(t.name)} added as ${ROLES[role].n}</h2><p class="m" style="margin:0 0 16px">This book has ${b.members.length+1} people now. ${t.uid?esc(t.name)+' can open it on their own phone now.':SH.owner&&SH.db?esc(t.name)+' gets it once they register with this email or number.':esc(t.name)+' is also on your team list.'}</p></div>
      <div style="display:flex;flex-direction:column;gap:10px"><button class="btn" data-act="addmember">Add more people</button><button class="btn pri" data-act="close">Done</button></div>`);
-    if(t.uid&&WEB)paySubOf(t.uid).then(ok=>{const el=$('#addmsg');if(!el)return;el.textContent=ok?t.name+' can open it on their own phone now.':ok===false?t.name+' needs to pay ₦500 in their own Daybook to open it. The book opens for them as soon as they pay.':t.name+' can open it once they pay ₦500 in their own Daybook.'});
   };
 }
 function memberSheet(tid){
   const b=book(V.id);const m=b.members.find(z=>z.tid===tid);const t=tm(tid);if(!m||!t)return;
-  sheet(`<h2><span class="grow">${esc(t.name)}</span>${xBtn()}</h2><p class="m" style="margin-top:-8px">${esc(ROLES[m.role].n)} in ${esc(b.name)}</p>${WEB&&t.uid?'<p class="note" id="msub" style="margin-top:-6px">Checking their payment…</p>':''}<ul class="perm">${permList(m.role)}</ul>
+  sheet(`<h2><span class="grow">${esc(t.name)}</span>${xBtn()}</h2><p class="m" style="margin-top:-8px">${esc(ROLES[m.role].n)} in ${esc(b.name)}</p><ul class="perm">${permList(m.role)}</ul>
    <div class="list"><button class="row" id="mchg">Change role</button><button class="row" id="mrm" style="color:var(--out)">Remove from this book</button></div>`);
-  if(WEB&&t.uid)paySubOf(t.uid).then(ok=>{const el=$('#msub');if(el)el.textContent=ok?'Paid up, so they can open this book.':ok===false?'Not paid yet, so this book stays closed to them until they pay ₦500.':''});
   $('#mchg').onclick=()=>rolePick(t,b.id,false,m.role);
   $('#mrm').onclick=()=>confirmBox(`Remove ${t.name} from ${b.name}? Entries they made stay in the book.`,'Remove',()=>{b.members=b.members.filter(z=>z!==m);logA(b.id,'removed '+t.name);commit();toast(t.name+' removed from this book',()=>{b.members.push(m);commit()})});
 }
@@ -2099,7 +2094,7 @@ const ACT={back,close,
   newbook:()=>bookForm(),sample:loadSample,
   cashin:()=>entryForm('in'),cashout:()=>entryForm('out'),
   addmember:()=>{const bid=V.n==='book'||V.n==='bookset'?V.id:'';close();memberFlow(bid)},
-  newmember:()=>memberFlow(''),bpmissing:bpMissing,shareapp:shareApp,installapp:installApp,instgo:instGo,instlater:instLater,paysub:()=>paySheet(PAY.pending.length&&!payActive()?'member':'sub'),paymanage:payManage,pinset:pinSheet,
+  newmember:()=>memberFlow(''),bpmissing:bpMissing,shareapp:shareApp,installapp:installApp,instgo:instGo,instlater:instLater,paysub:()=>paySheet('sub'),paymanage:payManage,pinset:pinSheet,
   rmlogo:()=>{const id=S.settings.logo;S.settings.logo='';commit();toast('Logo removed',()=>{S.settings.logo=id;commit()})},
   lock:()=>{UNLOCKED=false;close();render()},
   pinoff:()=>confirmBox('Turn off the PIN lock on this device?','Turn off',()=>{S.settings.pin='';S.settings.pinSalt='';commit();toast('PIN lock is off')},false),

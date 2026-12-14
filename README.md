@@ -27,7 +27,7 @@ Daybook is a web app that installs like a normal app, with its own home screen i
 The service worker keeps only Daybook's own files. Supabase calls are never cached, so records always come fresh. It checks the network first, so app updates show up as soon as the phone is online.
 
 ## Payments
-Using Daybook alone is free. Sharing a book costs ₦500 for 30 days for each person: the owner must be paid up to add people, and each member must be paid up to open the book or send entries. The database enforces this through row level security, so it holds even outside the app.
+Using Daybook alone is free. Only the book owner pays: ₦1,200 for 30 days lets them add as many people as they want. Members never pay; a shared book opens for them, and takes their entries, while the owner is paid up. The database enforces this through row level security, so it holds even outside the app.
 
 Payments go through Paystack. Checkout opens with Pay with Transfer first (a one-time account number), then card and USSD. Each payment adds 30 days from now or from the current end date, whichever is later; nothing renews by itself. The `paystack` function starts the checkout and confirms the payment when the person comes back. The `paystack-webhook` function records each successful payment (each event checked against the secret key), which covers transfers that arrive later.
 

@@ -1,9 +1,13 @@
-// Daybook payments: each ₦500 payment opens shared books for 30 days. Paystack checkout opens with
-// "Pay with Transfer" first, so people get an account number to send ₦500 to; card and USSD also work.
+// Daybook payments: the book owner pays ₦1,200 for 30 days of sharing with any number of people.
+// Members never pay. Paystack checkout opens with "Pay with Transfer" first, so people get an account
+// number to send the money to; card and USSD also work.
 // Needs the Edge Function secret PAYSTACK_SECRET_KEY (added by the Daybook owner in Supabase, never in the app).
 import { createClient } from "npm:@supabase/supabase-js@2";
 
-const PRICE_KOBO = 50000; // ₦500
+const PRICE_KOBO = 120000; // ₦1,200
+const OLD_PRICE_KOBO = 50000; // ₦500 checkouts opened before 14 Dec 2026 still count when they are paid
+const PURPOSE = "daybook_owner_30_days";
+const minFor = (meta: any) => (meta && meta.purpose === "daybook_30_days" ? OLD_PRICE_KOBO : PRICE_KOBO);
 const PAY_CHANNELS = ["bank_transfer", "card", "ussd"]; // transfer first: a one-time account number to pay into
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -69,7 +73,7 @@ Deno.serve(async (req) => {
           currency: "NGN",
           channels: PAY_CHANNELS,
           callback_url: callbackFrom(req, body.callback),
-          metadata: { user_id: user.id, purpose: "daybook_30_days" },
+          metadata: { user_id: user.id, purpose: PURPOSE },
         }),
       });
       await admin.from("subscriptions").upsert({ user_id: user.id, email: user.email, updated_at: new Date().toISOString() }, { onConflict: "user_id", ignoreDuplicates: false });
@@ -84,7 +88,7 @@ Deno.serve(async (req) => {
       if (typeof meta === "string") { try { meta = JSON.parse(meta); } catch { meta = {}; } }
       if (t.status !== "success") return json({ active: false, status: t.status });
       if (!meta || meta.user_id !== user.id) throw new Fail("owner", "This payment belongs to another account.", 403);
-      if (t.currency !== "NGN" || Number(t.amount) < PRICE_KOBO) throw new Fail("amount", "This payment is not a Daybook subscription.");
+      if (t.currency !== "NGN" || Number(t.amount) < minFor(meta)) throw new Fail("amount", "This payment is not a Daybook subscription.");
       const { data: until, error } = await admin.rpc("record_payment", {
         p_reference: t.reference, p_user: user.id, p_amount: Number(t.amount), p_currency: t.currency,
         p_source: "verify", p_email: t.customer?.email ?? user.email ?? null, p_customer: t.customer?.customer_code ?? null,

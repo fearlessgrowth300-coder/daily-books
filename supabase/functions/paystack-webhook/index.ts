@@ -3,7 +3,8 @@
 // Every call is checked against PAYSTACK_SECRET_KEY, so nobody else can fake a payment.
 import { createClient } from "npm:@supabase/supabase-js@2";
 
-const PRICE_KOBO = 50000;
+const PRICE_KOBO = 120000; // ₦1,200
+const OLD_PRICE_KOBO = 50000; // ₦500 checkouts opened before 14 Dec 2026 still count when they are paid
 const enc = new TextEncoder();
 
 async function signatureOk(raw: string, sig: string | null, key: string) {
@@ -55,7 +56,7 @@ Deno.serve(async (req) => {
 
     switch (ev.event) {
       case "charge.success": {
-        if (d.status !== "success" || d.currency !== "NGN" || Number(d.amount) < PRICE_KOBO) break;
+        if (d.status !== "success" || d.currency !== "NGN" || Number(d.amount) < (meta && meta.purpose === "daybook_30_days" ? OLD_PRICE_KOBO : PRICE_KOBO)) break;
         await admin.rpc("record_payment", {
           p_reference: String(d.reference), p_user: uid, p_amount: Number(d.amount), p_currency: d.currency,
           p_source: "webhook", p_email: email, p_customer: customerCode,

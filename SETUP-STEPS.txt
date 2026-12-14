@@ -118,17 +118,17 @@ Send the same web address to everyone who should use Daybook, so they
 can install it the same way.
 
 
-STEP 2C. Switch on payments (Paystack, ₦500 a month)
-----------------------------------------------------
+STEP 2C. Switch on payments (Paystack, ₦1,200 a month)
+------------------------------------------------------
 How it works: using Daybook alone is free. To add people to a book,
-the owner pays ₦500 a month, and each person added pays ₦500 a month
-in their own Daybook. A shared book opens only while both are paid.
-The database checks this, not just the screens.
+the owner pays ₦1,200 a month and can add as many people as they want.
+The people added never pay. A shared book stays open while the owner
+is paid up. The database checks this, not just the screens.
 
 Already done for you: the payment tables, the rules, and two Supabase
-functions called "paystack" and "paystack-webhook". Each ₦500 payment
+functions called "paystack" and "paystack-webhook". Each ₦1,200 payment
 opens sharing for 30 days. Paystack's checkout opens with "Pay with
-Transfer" first, which shows a one-time account number to send ₦500
+Transfer" first, which shows a one-time account number to send ₦1,200
 to. Card and USSD also work.
 Until you finish the steps below, the Pay button says payments are not
 switched on yet.
@@ -148,7 +148,7 @@ switched on yet.
 4. Back in Paystack's "API Keys & Webhooks", paste this in "Test
    Webhook URL" and press Save:
      https://akbgsrblgfnvdzoebarq.supabase.co/functions/v1/paystack-webhook
-5. Try it: open Daybook, go to Settings, tap "Pay ₦500" and pay
+5. Try it: open Daybook, go to Settings, tap "Pay ₦1,200" and pay
    with Paystack's test bank transfer or test card.
    Settings should then say "Paid until" with a date 30 days ahead.
 6. When you're ready for real payments: in Supabase, change

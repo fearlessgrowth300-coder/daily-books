@@ -1,7 +1,8 @@
--- Daybook: ₦500 a month subscriptions (Paystack), added to the Daybook Supabase project.
+-- Daybook: sharing subscriptions (Paystack), added to the Daybook Supabase project.
+-- Price since 14 Dec 2026: only the book owner pays, ₦1,200 a month, to add any number of people. Members never pay.
 -- Already run on the Daybook project. Running it again is safe.
--- Rule: using Daybook alone is free. A shared book (members/...) only opens, and only takes
--- changes, while BOTH the book's owner and the member have a paid subscription.
+-- Rule: using Daybook alone is free. A shared book (members/...) opens, and takes changes,
+-- while the book's owner has a paid subscription (see owner_only_pricing at the end).
 
 create table if not exists public.subscriptions (
   user_id           uuid primary key references auth.users(id) on delete cascade,
@@ -127,3 +128,23 @@ alter policy docs_update on public.docs
 do $$ begin
   alter publication supabase_realtime add table public.subscriptions;
 exception when duplicate_object then null; when undefined_object then null; end $$;
+
+-- owner_only_pricing (14 Dec 2026): only the book owner pays. Replaces the rules above that needed both people paid.
+-- For a book copy (members/{member}/books/...) the owner is the writer; for an entry a member
+-- sends back (members/{member}/outbox/...) the owner is the reader.
+create or replace function public.share_paid(p text, w uuid, r uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select public.sub_active(case when p like 'members/%/outbox/%' then r else w end)
+$$;
+revoke all on function public.share_paid(text, uuid, uuid) from public, anon;
+grant execute on function public.share_paid(text, uuid, uuid) to authenticated, service_role;
+
+alter policy docs_read on public.docs
+  using (writer = auth.uid() or (reader = auth.uid() and public.share_paid(path, writer, reader)));
+alter policy docs_insert on public.docs
+  with check (writer = auth.uid() and public.docs_path_ok(path, writer, reader)
+              and (reader is null or public.share_paid(path, writer, reader)));
+alter policy docs_update on public.docs
+  using (writer = auth.uid())
+  with check (writer = auth.uid() and public.docs_path_ok(path, writer, reader)
+              and (reader is null or public.share_paid(path, writer, reader)));
