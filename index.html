@@ -396,6 +396,7 @@ details.faq p{margin:0 0 12px;color:var(--mute);font-size:15px}
 .aubtns svg,.btn.wide svg{width:20px;height:20px}
 .btn.pri svg{color:inherit}
 .btn svg{width:20px;height:20px;flex:none;vertical-align:-4px}
+a.btn{text-decoration:none;color:inherit}a.btn.pri{color:#fff}.rmd .btn,a.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px}.rmd h3{margin:0}
 .btn.wide svg,.aubtns svg{width:20px;height:20px}
 .aucode{position:relative;margin:10px 0 12px}
 .aucode input{position:absolute;inset:0;width:100%;height:100%;opacity:.01;border:0;font-size:16px;caret-color:transparent;color:transparent;background:transparent}
@@ -514,6 +515,8 @@ pc:sv('<rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4
 shield:sv('<path d="M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5z"/><path d="M9 12l2 2 4-4"/>'),
 cloud:sv('<path d="M7 18a5 5 0 1 1 .9-9.9A6 6 0 0 1 19 10a4 4 0 0 1 0 8z"/>'),
 info:sv('<circle cx="12" cy="12" r="10"/><path d="M12 11v6M12 7.5h.01"/>'),
+chat:sv('<path d="M21 12a8.5 8.5 0 0 1-12.6 7.4L3 21l1.6-5.2A8.5 8.5 0 1 1 21 12z"/>'),
+msg:sv('<rect x="3" y="4" width="18" height="14" rx="3"/><path d="M7 9h10M7 13h6"/>'),
 phoneset:sv('<rect x="6" y="2" width="12" height="20" rx="2"/><circle cx="12" cy="11" r="2.5"/><path d="M12 17h.01"/>')
 };
 
@@ -1284,9 +1287,25 @@ function vParty(){
   const es=S.entries.filter(e=>e.partyId===p.id).sort(cmp).reverse();
   const hero=`<div class="hero"><div class="lab">${esc(KINDS[p.kind]||'Other')}${p.phone?' · '+esc(p.phone):''}</div><div class="big">${esc(l)}</div><div class="sub">Gave ${esc(fm(t.gave))} · Got ${esc(fm(t.got))}</div></div>`;
   app.innerHTML=header(esc(p.name),'',backBtn(),`<button class="ib" data-act="editparty" aria-label="Edit party">${I.more}</button>`,hero)+
-   `<main>${es.length?es.map(e=>`<div class="day">${esc(fd(e.date))} · ${esc(book(e.bookId)?.name||'')}</div>`+entHTML(e)).join(''):'<div class="empty"><b>No entries with this party</b>Pick this name in the party field when you add an entry.</div>'}</main>`;
+   `<main>${remindCard(p,t.n)}${es.length?es.map(e=>`<div class="day">${esc(fd(e.date))} · ${esc(book(e.bookId)?.name||'')}</div>`+entHTML(e)).join(''):'<div class="empty"><b>No entries with this party</b>Pick this name in the party field when you add an entry.</div>'}</main>`;
   dock.innerHTML='';
 }
+
+function remindCard(p,n){if(n<=0)return'';const when=p.reminded?'You last reminded '+esc(p.name)+' on '+esc(fd(new Date(p.reminded).toISOString().slice(0,10)))+'.':'Send '+esc(p.name)+' a polite reminder of what they owe.';
+  return`<div class="card rmd"><h3>${esc(p.name)} owes you ${esc(fm(n))}</h3><p class="m" style="margin:2px 0 10px">${when}</p><div class="btns"><button class="btn pri" data-act="remindwa">${I.chat}WhatsApp</button><button class="btn" data-act="remindsms">${I.msg}SMS</button></div></div>`}
+function remindText(p,n){const biz=(S.settings.biz||S.settings.name||'').trim();
+  return`Hello ${p.name}, this is a reminder${biz?' from '+biz:''} that you have ${fm(n).replace('−','')} outstanding with us. Please pay when you can. Thank you.`}
+function remindSheet(via){const p=party(V.id);if(!p)return;const n=pTotals(p.id).n;if(n<=0)return;
+  const num=e164(p.phone);
+  sheet(`<h2><span class="grow">Remind ${esc(p.name)}</span>${xBtn()}</h2>
+  <div class="f"><label for="rmt">Message</label><textarea id="rmt" rows="4" maxlength="600">${esc(remindText(p,n))}</textarea></div>
+  ${num?`<p class="m" style="margin:0 0 12px">To ${esc(p.phone)}</p>`:`<p class="m" style="margin:0 0 12px">${esc(p.name)} has no phone number saved, so you'll pick the contact in ${via==='wa'?'WhatsApp':'your messages'}. <button class="lnk" data-act="editparty">Add a number</button></p>`}
+  <div class="btns"><a class="btn pri" id="rmgo" target="_blank" rel="noopener">${via==='wa'?I.chat+'Open WhatsApp':I.msg+'Open messages'}</a></div>
+  <p class="note">${via==='wa'?'WhatsApp':'Your messages app'} opens with this text ready. You check it and press send there.</p>`);
+  const go=$('#rmgo');const link=()=>{const t=encodeURIComponent($('#rmt').value.trim());const d=num.replace('+','');
+    return via==='wa'?'https://wa.me/'+(d?d:'')+'?text='+t:'sms:'+(num||'')+(isIOS()?'&':'?')+'body='+t};
+  go.href=link();$('#rmt').oninput=()=>{go.href=link()};
+  go.addEventListener('click',()=>{p.reminded=Date.now();setTimeout(()=>{close();commit()},300)})}
 
 /* ---------- reports ---------- */
 function reportData(){
@@ -1920,7 +1939,7 @@ const ACT={back,close,
   bookset:()=>go('bookset',V.id),renamebook:()=>bookForm(book(V.id)),roles:rolesInfo,profile:profileSheet,
   bookreport:()=>{const id=V.id;close();R.book=id;if(V.n==='book'){R.r=F.r;R.from=F.from;R.to=F.to}else R.r='all';stack.length=0;V={n:'report'};render();toTop()},
   delbook:()=>{const b=book(V.id);const n=S.entries.filter(e=>e.bookId===b.id).length;confirmBox(`Delete ${b.name} and its ${n} ${n===1?'entry':'entries'}?`,'Delete book',()=>{const es=S.entries.filter(e=>e.bookId===b.id);S.books=S.books.filter(z=>z!==b);S.entries=S.entries.filter(e=>e.bookId!==b.id);V={n:'home'};stack.length=0;commit();toast('Book deleted',()=>{S.books.push(b);S.entries.push(...es);commit()})})},
-  newparty:()=>partyForm(),editparty:()=>partyForm(party(V.id)),
+  newparty:()=>partyForm(),remindwa:()=>remindSheet('wa'),remindsms:()=>remindSheet('sms'),editparty:()=>partyForm(party(V.id)),
   csv:()=>{const D=reportData();saveFile(slug(D.title)+'-report-'+today()+'.csv',makeCSV(D),'#dlmsg')},
   backup:doBackup,
   addcat:()=>{sheet(`<h2><span class="grow">Add category</span>${xBtn()}</h2><form id="cf"><div class="f"><label for="cn">Category name</label><input id="cn" maxlength="40" required></div><div class="btns"><button class="btn pri">Add</button></div></form>`);$('#cf').onsubmit=ev=>{ev.preventDefault();const n=$('#cn').value.trim();if(n&&!S.settings.cats.includes(n))S.settings.cats.push(n);close();commit()}},
