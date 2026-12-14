@@ -99,8 +99,10 @@ in their own Daybook. A shared book opens only while both are paid.
 The database checks this, not just the screens.
 
 Already done for you: the payment tables, the rules, and two Supabase
-functions called "paystack" and "paystack-webhook". Daybook makes the
-₦500 monthly plan in Paystack by itself the first time someone pays.
+functions called "paystack" and "paystack-webhook". Each ₦500 payment
+opens sharing for 30 days. Paystack's checkout opens with "Pay with
+Transfer" first, which shows a one-time account number to send ₦500
+to. Card and USSD also work.
 Until you finish the steps below, the Pay button says payments are not
 switched on yet.
 
@@ -119,17 +121,23 @@ switched on yet.
 4. Back in Paystack's "API Keys & Webhooks", paste this in "Test
    Webhook URL" and press Save:
      https://akbgsrblgfnvdzoebarq.supabase.co/functions/v1/paystack-webhook
-5. Try it: open Daybook, go to Settings, tap "Subscribe for ₦500 a
-   month" and pay with the test card that Paystack's checkout shows.
-   Settings should then say "Active".
+5. Try it: open Daybook, go to Settings, tap "Pay ₦500" and pay
+   with Paystack's test bank transfer or test card.
+   Settings should then say "Paid until" with a date 30 days ahead.
 6. When you're ready for real payments: in Supabase, change
    PAYSTACK_SECRET_KEY to your Live Secret Key (sk_live_), and in
    Paystack paste the same webhook address into "Live Webhook URL".
 
 You don't need Paystack's public key anywhere.
 
-People can see their subscription in Settings, and "Manage or cancel"
-opens Paystack's own page, where they can cancel or change their card.
+People see "Paid until" in Settings, with a "Pay again" button. Paying
+early adds 30 days after the current end date. Daybook shows a reminder
+3 days before it ends. Nothing is charged by itself, so there is nothing
+to cancel.
+
+Later option: a permanent account number for each person (Paystack
+"Dedicated Virtual Accounts"). Paystack only offers this to registered
+businesses it has approved, so it is not switched on.
 
 
 STEP 3. Try it yourself

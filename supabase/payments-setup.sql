@@ -42,7 +42,7 @@ create or replace function public.sub_active(p_uid uuid) returns boolean
 language sql stable security definer set search_path = public as $$
   select exists(select 1 from public.subscriptions s
                 where s.user_id = p_uid and s.paid_until is not null
-                  and s.paid_until + interval '3 days' > now())
+                  and s.paid_until > now())
 $$;
 revoke all on function public.sub_active(uuid) from public, anon;
 grant execute on function public.sub_active(uuid) to authenticated, service_role;
@@ -54,7 +54,7 @@ $$;
 revoke all on function public.share_ok(uuid, uuid) from public, anon;
 grant execute on function public.share_ok(uuid, uuid) to authenticated, service_role;
 
--- Record one successful payment once, and add a month to that person's subscription.
+-- Record one successful payment once, and add 30 days from now or from the current end date, whichever is later.
 create or replace function public.record_payment(p_reference text, p_user uuid, p_amount integer,
   p_currency text, p_source text, p_email text default null, p_customer text default null)
 returns timestamptz language plpgsql security definer set search_path = public as $$
@@ -68,10 +68,10 @@ begin
     return v;
   end if;
   insert into public.subscriptions(user_id, email, status, paid_until, customer_code, updated_at)
-  values (p_user, p_email, 'active', now() + interval '1 month', p_customer, now())
+  values (p_user, p_email, 'active', now() + interval '30 days', p_customer, now())
   on conflict (user_id) do update set
     status = 'active',
-    paid_until = greatest(coalesce(public.subscriptions.paid_until, now()), now()) + interval '1 month',
+    paid_until = greatest(coalesce(public.subscriptions.paid_until, now()), now()) + interval '30 days',
     email = coalesce(excluded.email, public.subscriptions.email),
     customer_code = coalesce(excluded.customer_code, public.subscriptions.customer_code),
     updated_at = now()

@@ -1,10 +1,10 @@
-// Daybook payments: start a ₦500/month Paystack subscription, confirm it, and open the Paystack page to manage it.
+// Daybook payments: each ₦500 payment opens shared books for 30 days. Paystack checkout opens with
+// "Pay with Transfer" first, so people get an account number to send ₦500 to; card and USSD also work.
 // Needs the Edge Function secret PAYSTACK_SECRET_KEY (added by the Daybook owner in Supabase, never in the app).
-// Optional secret PAYSTACK_PLAN_CODE: use an existing Paystack plan instead of the one this function makes.
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const PRICE_KOBO = 50000; // ₦500
-const PLAN_NAME = "Daybook monthly";
+const PAY_CHANNELS = ["bank_transfer", "card", "ussd"]; // transfer first: a one-time account number to pay into
 const cors = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
@@ -27,20 +27,6 @@ async function paystack(path: string, init: RequestInit = {}) {
   const body = await res.json().catch(() => ({}));
   if (!res.ok || body.status === false) throw new Fail("paystack", body.message || `Paystack error ${res.status}`, 502);
   return body.data;
-}
-
-async function planCode(): Promise<string> {
-  const fixed = Deno.env.get("PAYSTACK_PLAN_CODE");
-  if (fixed) return fixed;
-  const plans = await paystack("/plan?perPage=100");
-  const found = (plans || []).find((p: any) =>
-    p.name === PLAN_NAME && Number(p.amount) === PRICE_KOBO && p.interval === "monthly" && p.currency === "NGN" && !p.is_deleted && !p.is_archived);
-  if (found) return found.plan_code;
-  const made = await paystack("/plan", {
-    method: "POST",
-    body: JSON.stringify({ name: PLAN_NAME, amount: PRICE_KOBO, interval: "monthly", currency: "NGN", description: "Daybook shared books, ₦500 a month" }),
-  });
-  return made.plan_code;
 }
 
 function callbackFrom(req: Request, wanted: unknown): string | undefined {
@@ -75,16 +61,15 @@ Deno.serve(async (req) => {
 
     if (action === "start") {
       if (!user.email) throw new Fail("email", "Add an email address to your account to pay.");
-      const plan = await planCode();
       const init = await paystack("/transaction/initialize", {
         method: "POST",
         body: JSON.stringify({
           email: user.email,
           amount: PRICE_KOBO,
           currency: "NGN",
-          plan,
+          channels: PAY_CHANNELS,
           callback_url: callbackFrom(req, body.callback),
-          metadata: { user_id: user.id, purpose: "daybook_subscription" },
+          metadata: { user_id: user.id, purpose: "daybook_30_days" },
         }),
       });
       await admin.from("subscriptions").upsert({ user_id: user.id, email: user.email, updated_at: new Date().toISOString() }, { onConflict: "user_id", ignoreDuplicates: false });
