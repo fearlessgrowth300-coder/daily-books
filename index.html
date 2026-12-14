@@ -377,11 +377,26 @@ details.faq p{margin:0 0 12px;color:var(--mute);font-size:15px}
 @keyframes hwPress{50%{transform:scale(.95)}}
 .au .cen{display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center}
 .au .mark{margin-top:36px}
+.onb.wel{background:radial-gradient(130% 70% at 80% 0%,#13777e 0%,#0b5d63 45%,#06393d 100%);color:#fff;padding-top:calc(18px + env(safe-area-inset-top,0px))}
+.wel .brand{display:flex;align-items:center;gap:10px;font:600 17px/1 Inter,system-ui,sans-serif;letter-spacing:.01em}
+.wel .brand i{width:36px;height:36px;border-radius:11px;background:rgba(255,255,255,.14);display:grid;place-items:center}.wel .brand svg{width:20px;height:20px}
+.wel h1{font:700 clamp(36px,10.5vw,46px)/1.06 Inter,system-ui,sans-serif;letter-spacing:-.025em;margin:34px 0 14px;color:#fff}
+.wel h1 span{display:block;color:#a9e8d6}
+.wel .lead{color:rgba(255,255,255,.82);font-size:17px;line-height:1.5;margin:0;max-width:30ch}
+.wel .art{flex:1;display:flex;align-items:center;justify-content:center;min-height:180px;padding:10px 0}
+.wel .art svg{width:min(100%,340px);height:auto;max-height:100%}
+.wel .foot{margin-top:8px}
+.wel .btn.go{background:#e9f7f3;color:#06393d;border:0;font-size:17px}
+.wel .btn.ghost{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.35)}
+@media (max-height:620px){.wel h1{margin-top:18px;font-size:34px}.wel .art{min-height:120px}}
+
 .aubtns{display:flex;flex-direction:column;gap:10px;margin-top:8px}
 .aubtns .btn,.btn.wide{min-height:52px;display:flex;justify-content:center;align-items:center;gap:8px}
 .btn.wide{width:100%;margin-top:6px}
 .aubtns svg,.btn.wide svg{width:20px;height:20px}
 .btn.pri svg{color:inherit}
+.btn svg{width:20px;height:20px;flex:none;vertical-align:-4px}
+.btn.wide svg,.aubtns svg{width:20px;height:20px}
 .aucode{position:relative;margin:10px 0 12px}
 .aucode input{position:absolute;inset:0;width:100%;height:100%;opacity:.01;border:0;font-size:16px;caret-color:transparent;color:transparent;background:transparent}
 .aubox{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;pointer-events:none}
@@ -569,7 +584,7 @@ async function webBoot(){
   if(!window.supabase||!supabase.createClient){AU.k='noload';render();return}
   AU.sb=supabase.createClient(DAYBOOK.url.replace(/\/$/,''),DAYBOOK.key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
   let ses=null;try{const {data}=await AU.sb.auth.getSession();ses=data&&data.session}catch(e){}
-  if(ses&&ses.user){await webIn(ses.user)}else{AU.k='start';render()}
+  if(ses&&ses.user){await webIn(ses.user)}else{AU.k='welcome';render()}
 }
 /* ---------- payments: ₦500 a month to share books (Paystack, through the paystack Edge Function) ---------- */
 const PAY={me:null,loaded:false,pending:[],busy:false,nudged:false};
@@ -691,6 +706,10 @@ function vAuth(){
   else if(k==='noload'){h=`<div class="onb au"><div class="fill cen"><div class="mark">${LOGO}</div><h1>Daybook could not load</h1><p class="lead">Check your internet connection, then try again.</p></div><div class="foot"><button class="btn pri" data-act="aureload">Try again</button></div></div>`}
   else if(k==='offline'){h=`<div class="onb au"><div class="fill cen"><div class="mark">${LOGO}</div><h1>You're offline</h1><p class="lead">Daybook needs the internet once to get your books. Check your connection, then try again.</p></div><div class="foot"><button class="btn pri" data-act="auretry">Try again</button><button class="btn" data-act="aulogout">Use another account</button></div></div>`}
   else if(k==='verified'){h=`<div class="onb au"><div class="fill cen"><div class="okc big">${I.check}</div><h1>Code accepted</h1><p class="lead">Setting up your account…</p></div></div>`}
+  else if(k==='welcome'){
+    h=`<div class="onb au wel"><div class="brand"><i>${LOGO}</i>Daybook</div><h1>Every naira,<span>in one clear book.</span></h1><p class="lead">Record money in and money out, see your balance at a glance, and keep books with your team.</p>
+      <div class="art">${WEL_ART}</div>
+      <div class="foot"><button class="btn go" data-act="austart">Get started</button><button class="btn ghost" data-act="austart">I already have an account</button></div></div>`}
   else if(k==='start'){
     h=`<div class="onb au"><div class="fill"><div class="mark au-mark">${LOGO}</div><h1>Log in or create an account</h1><p class="lead">Use your email or mobile number. We'll send you a 6-digit code, no password needed.</p>
       <div class="aubtns"><button class="btn pri" data-act="auemail">${I.mail}Continue with email</button><button class="btn" data-act="auphone">${I.phone}Continue with phone</button></div></div>
@@ -723,6 +742,7 @@ function termsSheet(){sheet(`<h2><span class="grow">Terms and privacy</span>${xB
 const AUACT={
   auemail:()=>{AU.via='email';AU.k='email';AU.err='';render()},
   auphone:()=>{AU.via='phone';AU.k='phone';AU.err='';render()},
+  austart:()=>{AU.err='';AU.k='start';render()},
   auback:()=>{AU.err='';AU.k=AU.k==='code'?AU.via:'start';render()},
   auresend:()=>{webSend()},
   auterms:termsSheet,aureload:()=>location.reload(),
@@ -1460,6 +1480,12 @@ function toast(msg,undo){clearTimeout(tt);document.querySelector('.toast')?.remo
 function savedCard(msg){sheet(`<div class="savedcard"><div class="okc">${I.check}</div><h2 style="justify-content:center">Saved</h2><p>${esc(msg)}</p></div>`,true);const L=layer.firstChild;setTimeout(()=>{if(layer.firstChild===L)close()},1500)}
 
 /* ---------- opening logo and how-it-works walkthrough ---------- */
+const WEL_ART=`<svg viewBox="0 0 320 250" fill="none" aria-hidden="true"><defs><radialGradient id="wg" cx="50%" cy="45%" r="55%"><stop offset="0" stop-color="#2aa39b" stop-opacity=".55"/><stop offset="1" stop-color="#2aa39b" stop-opacity="0"/></radialGradient><linearGradient id="wc" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4cf73"/><stop offset="1" stop-color="#cf922d"/></linearGradient><linearGradient id="wb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#14868c"/><stop offset="1" stop-color="#0a5257"/></linearGradient></defs>
+<circle cx="160" cy="118" r="106" fill="url(#wg)"/><ellipse cx="160" cy="226" rx="138" ry="20" fill="#fff" fill-opacity=".07"/><ellipse cx="160" cy="220" rx="98" ry="13" fill="#fff" fill-opacity=".09"/>
+<g transform="rotate(-7 160 120)"><rect x="62" y="38" width="196" height="160" rx="16" fill="url(#wb)"/><rect x="74" y="48" width="172" height="140" rx="10" fill="#f1f9f7"/><rect x="74" y="48" width="16" height="140" fill="#dcefeb"/>
+<path d="M102 70h70M102 84h48" stroke="#b9d6d1" stroke-width="6" stroke-linecap="round"/><path d="M104 162V146M126 162V136M148 162V142M170 162V124" stroke="#9fd3c8" stroke-width="10" stroke-linecap="round"/>
+<path d="M102 132l28-18 24 10 32-28 32-14" stroke="#0b5d63" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="218" cy="82" r="8" fill="#0b5d63"/><circle cx="218" cy="82" r="3" fill="#fff"/></g>
+<circle cx="222" cy="200" r="24" fill="#b67f25"/><circle cx="250" cy="178" r="36" fill="url(#wc)"/><circle cx="250" cy="178" r="27" stroke="#fff3c9" stroke-opacity=".7" stroke-width="3"/><text x="250" y="191" text-anchor="middle" font-family="Inter,system-ui,sans-serif" font-size="36" font-weight="700" fill="#7a4f0c">₦</text></svg>`;
 const LOGO=`<svg class="lg" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="l1" pathLength="1" d="M13 13a7 7 0 0 1 7-7h31v45H20a7 7 0 0 0-7 7z"/><path class="l1" pathLength="1" d="M13 13v45"/><path class="l2" pathLength="1" d="M22 40l7-7 6 5 9-11"/><circle class="l3" cx="45" cy="26" r="3.8" fill="currentColor" stroke="none"/></svg>`;
 const RM=()=>!!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);
 function splash(){
