@@ -396,7 +396,7 @@ details.faq p{margin:0 0 12px;color:var(--mute);font-size:15px}
 .aubtns svg,.btn.wide svg{width:20px;height:20px}
 .btn.pri svg{color:inherit}
 .btn svg{width:20px;height:20px;flex:none;vertical-align:-4px}
-a.btn{text-decoration:none;color:inherit}a.btn.pri{color:#fff}.rmd .btn,a.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px}.rmd h3{margin:0}
+a.btn{text-decoration:none;color:inherit}a.btn.pri{color:#fff}.rmd .btn,a.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px}.rmd h3{margin:0}.rcprev{border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:0 0 14px;min-height:120px;display:grid;place-items:center;background:#fff}.rcprev img{width:100%;display:block}.savedcard+.btns .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px}#rcimg,#rcpdf{display:inline-flex;align-items:center;justify-content:center;gap:8px}
 .btn.wide svg,.aubtns svg{width:20px;height:20px}
 .aucode{position:relative;margin:10px 0 12px}
 .aucode input{position:absolute;inset:0;width:100%;height:100%;opacity:.01;border:0;font-size:16px;caret-color:transparent;color:transparent;background:transparent}
@@ -515,6 +515,7 @@ pc:sv('<rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4
 shield:sv('<path d="M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5z"/><path d="M9 12l2 2 4-4"/>'),
 cloud:sv('<path d="M7 18a5 5 0 1 1 .9-9.9A6 6 0 0 1 19 10a4 4 0 0 1 0 8z"/>'),
 info:sv('<circle cx="12" cy="12" r="10"/><path d="M12 11v6M12 7.5h.01"/>'),
+rcpt:sv('<path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/><path d="M9 7h6M9 11h6M9 15h4"/>'),
 chat:sv('<path d="M21 12a8.5 8.5 0 0 1-12.6 7.4L3 21l1.6-5.2A8.5 8.5 0 1 1 21 12z"/>'),
 msg:sv('<rect x="3" y="4" width="18" height="14" rx="3"/><path d="M7 9h10M7 13h6"/>'),
 phoneset:sv('<rect x="6" y="2" width="12" height="20" rx="2"/><circle cx="12" cy="11" r="2.5"/><path d="M12 17h.01"/>')
@@ -1503,7 +1504,54 @@ const xBtn=()=>`<button class="ib" data-act="close" aria-label="Close">${I.x}</b
 function confirmBox(msg,yes,fn,danger=true){sheet(`<h2>${esc(msg)}</h2><div class="btns"><button class="btn" data-act="close">Cancel</button><button class="btn ${danger?'out':'pri'}" id="yes">${esc(yes)}</button></div>`,true);$('#yes').onclick=()=>{close();fn()}}
 let tt=0;
 function toast(msg,undo){clearTimeout(tt);document.querySelector('.toast')?.remove();const d=document.createElement('div');d.className='toast';d.setAttribute('role','status');d.innerHTML=`<span>${esc(msg)}</span>${undo?'<button>Undo</button>':''}`;document.body.appendChild(d);if(undo)d.querySelector('button').onclick=()=>{d.remove();undo()};tt=setTimeout(()=>d.remove(),undo?6000:3500)}
-function savedCard(msg){sheet(`<div class="savedcard"><div class="okc">${I.check}</div><h2 style="justify-content:center">Saved</h2><p>${esc(msg)}</p></div>`,true);const L=layer.firstChild;setTimeout(()=>{if(layer.firstChild===L)close()},1500)}
+function savedCard(msg,ent){if(ent&&ent.type==='in'){sheet(`<div class="savedcard"><div class="okc">${I.check}</div><h2 style="justify-content:center">Saved</h2><p>${esc(msg)}</p></div><div class="btns" style="margin-top:14px"><button class="btn" data-act="close">Done</button><button class="btn pri" id="scrc">${I.rcpt}Share receipt</button></div>`,true);$('#scrc').onclick=()=>receiptSheet(ent);return}
+  sheet(`<div class="savedcard"><div class="okc">${I.check}</div><h2 style="justify-content:center">Saved</h2><p>${esc(msg)}</p></div>`,true);const L=layer.firstChild;setTimeout(()=>{if(layer.firstChild===L)close()},1500)}
+/* ---------- receipts: a picture or PDF of one cash-in entry ---------- */
+function rcptNo(e){return String(e.id||'').replace(/[^a-z0-9]/gi,'').slice(-6).toUpperCase()||'000000'}
+function loadImg(u){return new Promise(r=>{if(!u)return r(null);const im=new Image();im.onload=()=>r(im);im.onerror=()=>r(null);im.src=u})}
+async function receiptCanvas(e){
+  const st=S.settings,bp=st.bp||{};const W=720,P=44,F='Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif';
+  const logo=st.logo?await loadImg(await imgGet(st.logo)):null;
+  const biz=(st.biz||st.name||'Receipt').trim();const sub=[bp.address,bp.phone,bp.email].filter(Boolean).map(String);
+  const pt=partyOf(e);const items=Array.isArray(e.items)?e.items.filter(i=>i&&i.name):[];
+  const rows=[];if(pt)rows.push(['Received from',pt.name]);if(e.remark)rows.push(['For',e.remark]);if(e.category&&e.category!==e.remark)rows.push(['Category',e.category]);if(e.mode)rows.push(['Paid by',e.mode]);
+  const c=document.createElement('canvas');const x=c.getContext('2d');
+  const wrap=(t,w,font)=>{x.font=font;const out=[];let line='';for(const word of String(t).split(/\s+/)){const tr=line?line+' '+word:word;if(x.measureText(tr).width>w&&line){out.push(line);line=word}else line=tr}if(line)out.push(line);return out.length?out:['']};
+  // measure height first
+  const valFont='500 24px '+F;const h=Math.min(4000,420+items.length*48+rows.reduce((a,[,v])=>a+wrap(v,W-2*P-210,valFont).length*32+20,0)+260);
+  const k=2;c.width=W*k;c.height=h*k;x.scale(k,k);
+  x.fillStyle='#ffffff';x.fillRect(0,0,W,h);
+  // header band
+  x.fillStyle='#0b5d63';x.fillRect(0,0,W,150);let tx=P;
+  if(logo){x.save();const r=14,lx=P,ly=33,ls=84;x.beginPath();x.moveTo(lx+r,ly);x.arcTo(lx+ls,ly,lx+ls,ly+ls,r);x.arcTo(lx+ls,ly+ls,lx,ly+ls,r);x.arcTo(lx,ly+ls,lx,ly,r);x.arcTo(lx,ly,lx+ls,ly,r);x.closePath();x.fillStyle='#fff';x.fill();x.clip();
+    const sc=Math.max(ls/logo.width,ls/logo.height);x.drawImage(logo,lx+(ls-logo.width*sc)/2,ly+(ls-logo.height*sc)/2,logo.width*sc,logo.height*sc);x.restore();tx=P+104}
+  x.fillStyle='#fff';x.font='700 32px '+F;x.textBaseline='alphabetic';const bl=wrap(biz,W-tx-P,'700 32px '+F);x.fillText(bl[0],tx,sub.length?72:86);
+  x.font='400 18px '+F;x.fillStyle='rgba(255,255,255,.82)';sub.slice(0,2).forEach((t,i)=>x.fillText(wrap(t,W-tx-P,'400 18px '+F)[0],tx,100+i*24));
+  let y=150+52;
+  x.fillStyle='#0b5d63';x.font='700 22px '+F;x.fillText('RECEIPT',P,y);
+  x.textAlign='right';x.fillStyle='#5a646e';x.font='400 18px '+F;x.fillText('No. '+rcptNo(e),W-P,y);x.textAlign='left';
+  y+=30;x.fillText(fd(e.date)+(e.time?' at '+ft(e.time):''),P,y);y+=28;
+  x.strokeStyle='#e1e7e7';x.lineWidth=1.5;x.beginPath();x.moveTo(P,y);x.lineTo(W-P,y);x.stroke();y+=10;
+  if(items.length){y+=14;items.forEach(i=>{y+=30;x.fillStyle='#14161a';x.font='500 22px '+F;x.fillText(wrap((i.qty>1?i.qty+' × ':'')+i.name,W-2*P-190,'500 22px '+F)[0],P,y);x.textAlign='right';x.fillText(fm((i.price||0)*(i.qty||1)),W-P,y);x.textAlign='left';y+=14});
+    y+=10;x.beginPath();x.moveTo(P,y);x.lineTo(W-P,y);x.stroke()}
+  rows.forEach(([l,v])=>{y+=34;x.fillStyle='#5a646e';x.font='400 19px '+F;x.fillText(l,P,y);x.fillStyle='#14161a';const ls=wrap(v,W-2*P-210,valFont);x.font=valFont;x.textAlign='right';ls.forEach((t,i)=>x.fillText(t,W-P,y+i*32));x.textAlign='left';y+=(ls.length-1)*32+16});
+  y+=24;x.fillStyle='#eef6f5';x.fillRect(P,y,W-2*P,104);x.fillStyle='#0b5d63';x.font='600 19px '+F;x.fillText('Amount paid',P+22,y+64);
+  x.font='800 40px '+F;x.textAlign='right';x.fillText(fm(e.amt),W-P-22,y+70);x.textAlign='left';y+=104+52;
+  x.fillStyle='#14161a';x.font='600 20px '+F;x.textAlign='center';x.fillText('Thank you for your business',W/2,y);
+  x.fillStyle='#8a949e';x.font='400 15px '+F;x.fillText('Made with Daybook',W/2,y+28);x.textAlign='left';
+  const H=Math.min(h,Math.ceil(y+60));const o=document.createElement('canvas');o.width=W*k;o.height=H*k;o.getContext('2d').drawImage(c,0,0);return o}
+async function receiptFile(e,kind){const c=await receiptCanvas(e);const name='receipt-'+rcptNo(e);
+  if(kind==='pdf'){await addScript(JSPDF);const {jsPDF}=window.jspdf;const w=c.width/2*.75,h=c.height/2*.75;const d=new jsPDF({unit:'pt',format:[w,h],orientation:w>h?'l':'p'});d.addImage(c.toDataURL('image/jpeg',.92),'JPEG',0,0,w,h);return new File([d.output('blob')],name+'.pdf',{type:'application/pdf'})}
+  const bl=await new Promise(r=>c.toBlob(r,'image/png'));return new File([bl],name+'.png',{type:'image/png'})}
+async function receiptSheet(e){
+  sheet(`<h2><span class="grow">Receipt</span>${xBtn()}</h2><div class="rcprev" id="rcp"><span class="spin"></span></div>
+  <div class="btns"><button class="btn" id="rcpdf">${I.pdf}PDF</button><button class="btn pri" id="rcimg">${I.share}Share picture</button></div><p class="note" id="rcmsg">Send it on WhatsApp or save it to your phone.</p>`);
+  try{const c=await receiptCanvas(e);const im=document.createElement('img');im.alt='Receipt';im.src=c.toDataURL('image/png');const box=$('#rcp');if(box){box.innerHTML='';box.appendChild(im)}}catch(err){const box=$('#rcp');if(box)box.textContent='The receipt could not be drawn.'}
+  const go=async kind=>{const m=$('#rcmsg');try{const f=await receiptFile(e,kind);
+      if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:f.name})}catch(er){if(er&&er.name!=='AbortError')throw er}return}
+      const d=await dlns();if(d){await d.save({filename:f.name,data:f});if(m)m.textContent='Saved '+f.name+'.'}}
+    catch(er){if(m)m.textContent=kind==='pdf'?'The PDF could not be made. Share the picture instead.':'The receipt could not be shared. Try again.'}};
+  $('#rcimg').onclick=()=>go('png');$('#rcpdf').onclick=()=>go('pdf')}
 
 /* ---------- opening logo and how-it-works walkthrough ---------- */
 const WEL_ART=`<svg viewBox="0 0 320 250" fill="none" aria-hidden="true"><defs><radialGradient id="wg" cx="50%" cy="45%" r="55%"><stop offset="0" stop-color="#2aa39b" stop-opacity=".55"/><stop offset="1" stop-color="#2aa39b" stop-opacity="0"/></radialGradient><linearGradient id="wc" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4cf73"/><stop offset="1" stop-color="#cf922d"/></linearGradient><linearGradient id="wb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#14868c"/><stop offset="1" stop-color="#0a5257"/></linearGradient></defs>
@@ -1647,7 +1695,7 @@ function entryForm(type,e){
   const recP=[...new Set(mine.map(z=>partyOf(z)?.name).filter(Boolean))].slice(0,4);
   const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
   const modes=S.settings.modes.slice();if(x.mode&&!modes.includes(x.mode))modes.push(x.mode);
-  sheet(`<h2><span class="grow" style="color:${isIn?'var(--in)':'var(--out)'}">${e?'Edit ':''}${isIn?'Cash in':'Cash out'}</span>${e?`<button class="btn ghost danger" data-act="delent" style="min-height:40px">Delete</button>`:''}<button class="ib" data-act="fieldsof" data-gid="${esc(b.id)}" aria-label="Choose entry fields" style="color:var(--mute)">${I.set}</button>${xBtn()}</h2>
+  sheet(`<h2><span class="grow" style="color:${isIn?'var(--in)':'var(--out)'}">${e?'Edit ':''}${isIn?'Cash in':'Cash out'}</span>${e&&isIn?`<button class="ib" id="ercpt" aria-label="Share receipt" style="color:var(--acc)">${I.rcpt}</button>`:''}${e?`<button class="btn ghost danger" data-act="delent" style="min-height:40px">Delete</button>`:''}<button class="ib" data-act="fieldsof" data-gid="${esc(b.id)}" aria-label="Choose entry fields" style="color:var(--mute)">${I.set}</button>${xBtn()}</h2>
   <form id="ef" novalidate>
    <div class="g2"><div class="f"><label for="ed">Date</label><input type="date" id="ed" value="${esc(x.date)}" required></div><div class="f"><label for="et">Time</label><input type="time" id="et" value="${esc(x.time)}"></div></div>
    <div class="f"><label for="ea">Amount (${esc(cur().c)})</label><input id="ea" class="amtin" inputmode="decimal" autocomplete="off" placeholder="${esc(cur().s.trim())}0" value="${x.amt?esc(String(x.amt/100)):''}"><div class="err" id="eaerr" hidden>Enter an amount above zero.</div></div>
@@ -1691,9 +1739,10 @@ function entryForm(type,e){
     if(e)gone.forEach(id=>imgDel(id));
     if(again){toast(x.type==='in'?'Cash in saved':'Cash out saved');entryForm(x.type)}
     else if(e)toast('Entry updated');
-    else savedCard((x.type==='in'?'+':'−')+fm(amt).replace('−','')+(x.type==='in'?' added to ':' taken out of ')+(book(bid)?.name||'your book'));
+    else savedCard((x.type==='in'?'+':'−')+fm(amt).replace('−','')+(x.type==='in'?' added to ':' taken out of ')+(book(bid)?.name||'your book'),y);
   };
   $('#ef').onsubmit=ev=>{ev.preventDefault();save(false)};
+  $('#ercpt')?.addEventListener('click',()=>receiptSheet(e));
   layer.querySelector('[data-act=saveadd]')?.addEventListener('click',()=>save(true));
   layer.querySelector('[data-act=delent]')?.addEventListener('click',()=>{const i=S.entries.indexOf(e);if(i<0)return;S.entries.splice(i,1);logA(e.bookId,'deleted '+(e.type==='in'?'cash in ':'cash out ')+fm(e.amt));close();commit();toast('Entry deleted',()=>{S.entries.push(e);logA(e.bookId,'brought back '+(e.type==='in'?'cash in ':'cash out ')+fm(e.amt));commit()})});
 }
@@ -1859,7 +1908,7 @@ function makeCSV(D){
   return '﻿'+L.join('\r\n');
 }
 function addScript(src){return new Promise((res,rej)=>{if(document.querySelector(`script[src="${src}"]`)){res();return}const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=rej;document.head.appendChild(s)})}
-const JSPDF='https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
+const JSPDF='/jspdf.umd.min.js';
 const asc=s=>String(s??'').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[‘’]/g,"'").replace(/[^\x20-\x7e]/g,'?');
 function makePDF(D,logo){
   const {jsPDF}=window.jspdf;const d=new jsPDF({unit:'pt',format:'a4'});
