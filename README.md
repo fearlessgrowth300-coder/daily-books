@@ -14,9 +14,9 @@ A money record app for small businesses: books, cash in and cash out entries, me
 - `supabase/functions/paystack`, `supabase/functions/paystack-webhook`: the Paystack Edge Functions (already deployed)
 
 ## Put it online
-Daybook is a static site with no build step. On Netlify, import this repository, pick branch `main` and deploy: `netlify.toml` serves the repository root. On Vercel, import this repository as a new project, leave the framework as Other with no build command, and deploy: `vercel.json` sets the same file rules. Then set the address you use as the Site URL in Supabase (Authentication, URL Configuration). The app works out its own address, so it runs on either host.
+Daybook is a static site with no build step. On Netlify, import this repository, pick branch `main` and deploy: `netlify.toml` serves the repository root. On Cloudflare Pages, connect this repository with no framework, no build command and the repository root as the output directory: `_headers` sets the file rules (Netlify reads the same file). On Vercel, import this repository as a new project, leave the framework as Other with no build command, and deploy: `vercel.json` sets the same file rules. Then set the address you use as the Site URL in Supabase (Authentication, URL Configuration). The app works out its own address, so it runs on either host.
 
-Installing only works over HTTPS (Netlify and Vercel both give you that) or on `localhost`.
+Installing only works over HTTPS (all three hosts give you that) or on `localhost`.
 
 ## Install it on a phone
 Daybook is a web app that installs like a normal app, with its own home screen icon, full screen and offline opening. No app store is needed.

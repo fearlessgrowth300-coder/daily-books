@@ -78,8 +78,24 @@ Or use Vercel instead (also free, from the same GitHub code):
 4. Vercel gives you a web address ending in vercel.app. Put that
    address in Supabase's "Site URL" (Authentication, then "URL
    Configuration") if Vercel is the one you will share.
-Every change pushed to GitHub goes live on both by itself. Daybook
-works out its own address, so it runs the same on either.
+Vercel's free plan is meant for personal projects, and Daybook takes
+payments, so Vercel may ask for its paid plan later.
+
+Or use Cloudflare Pages (free, no badge, fine for a business):
+1. Go to https://dash.cloudflare.com and sign up or log in.
+2. Open "Workers & Pages", press "Create", choose the "Pages" tab,
+   then "Connect to Git". Connect GitHub and pick daily-books.
+3. Project name: daily-books. Production branch: main.
+   Framework preset: None. Build command: leave empty.
+   Build output directory: /   (the top of the repository)
+   Press "Save and Deploy".
+4. Cloudflare gives you a web address ending in pages.dev. Put that
+   address in Supabase's "Site URL" (Authentication, then "URL
+   Configuration") if Cloudflare is the one you will share.
+The _headers file already sets the same file rules there.
+
+Every change pushed to GitHub goes live on each host by itself.
+Daybook works out its own address, so it runs the same on any of them.
 
 
 STEP 2B. Install Daybook on a phone

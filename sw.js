@@ -1,10 +1,9 @@
 // Daybook service worker: keeps the app's own files so it opens offline.
 // It only handles files from this website. Supabase and other outside
 // addresses are never cached, so your books always come fresh from Supabase.
-const CACHE = 'daybook-v5';
+const CACHE = 'daybook-v6';
 const SHELL = [
   './',
-  'index.html',
   'config.js',
   'supabase.js',
   'manifest.webmanifest',
@@ -38,7 +37,7 @@ self.addEventListener('fetch', (e) => {
   e.respondWith(
     fetch(req)
       .then((res) => {
-        if (res && res.ok && res.type === 'basic') {
+        if (res && res.ok && res.type === 'basic' && !res.redirected) {
           const copy = res.clone();
           caches.open(CACHE).then((c) => c.put(req, copy));
         }
@@ -46,7 +45,7 @@ self.addEventListener('fetch', (e) => {
       })
       .catch(() =>
         caches.match(req, { ignoreSearch: req.mode === 'navigate' }).then(
-          (hit) => hit || (req.mode === 'navigate' ? caches.match('index.html') : Response.error())
+          (hit) => hit || (req.mode === 'navigate' ? caches.match('./') : Response.error())
         )
       )
   );
