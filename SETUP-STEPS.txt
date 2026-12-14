@@ -70,6 +70,17 @@ folder onto https://app.netlify.com/drop instead. Then claim the site
 with a free Netlify account, and drag the folder onto "Deploys" again
 each time you change it.
 
+Or use Vercel instead (also free, from the same GitHub code):
+1. Go to https://vercel.com and sign up with GitHub.
+2. Press "Add New", then "Project", and import daily-books.
+3. Leave "Framework Preset" as Other and the build settings empty.
+   Press Deploy. vercel.json already sets the same file rules.
+4. Vercel gives you a web address ending in vercel.app. Put that
+   address in Supabase's "Site URL" (Authentication, then "URL
+   Configuration") if Vercel is the one you will share.
+Every change pushed to GitHub goes live on both by itself. Daybook
+works out its own address, so it runs the same on either.
+
 
 STEP 2B. Install Daybook on a phone
 -----------------------------------
