@@ -41,8 +41,9 @@ img,svg{-webkit-user-drag:none}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 :focus-visible{outline:3px solid var(--acc);outline-offset:2px}
-#app{max-width:620px;margin:0 auto;height:100%;height:100dvh;overflow-x:hidden;overflow-y:auto;overscroll-behavior:none;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;background:var(--bg)}
-#app>*{flex-shrink:0}#app>main{flex:1 0 auto}
+#app{max-width:620px;margin:0 auto;height:100%;overflow:hidden;overscroll-behavior:none;display:flex;flex-direction:column;background:var(--bg)}
+/* The screen never scrolls as a whole: the top bar stays put and only the area under it scrolls, and only when its content is longer than the screen. */
+#app>*{flex:none}#app>main,#app>.onb{flex:1 1 auto;min-height:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:none;-webkit-overflow-scrolling:touch}
 .scrim,.sheet{overscroll-behavior:contain}
 header.top{background:var(--brand);color:var(--brandInk);padding:calc(14px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 18px max(16px,env(safe-area-inset-left,0px))}
 .bar{display:flex;align-items:center;gap:8px;min-height:44px}
@@ -153,7 +154,7 @@ tr.dh td{background:var(--panel);font-weight:600;font-size:13px}
 .viewer img{width:100%;border-radius:12px;display:block}
 .pill{font-size:12.5px;padding:2px 8px;border-radius:999px;border:1px solid var(--line);color:var(--mute);margin-left:6px;font-weight:500;vertical-align:2px}
 /* onboarding */
-.onb{min-height:100vh;display:flex;flex-direction:column;padding:calc(12px + env(safe-area-inset-top,0px)) 20px calc(20px + env(safe-area-inset-bottom,0px))}
+.onb{display:flex;flex-direction:column;padding:calc(12px + env(safe-area-inset-top,0px)) 20px calc(20px + env(safe-area-inset-bottom,0px))}
 .onb .top2{display:flex;align-items:center;gap:8px;min-height:44px}
 .onb .prog{flex:1;height:6px;border-radius:99px;background:var(--panel);overflow:hidden}
 .onb .prog i{display:block;height:100%;background:var(--brand)}
@@ -231,7 +232,7 @@ tr.dh td{background:var(--panel);font-weight:600;font-size:13px}
 .inst{text-align:center;padding:14px 2px 2px}.inst h2{justify-content:center;font-size:21px;margin:12px 0 6px}.inst>.m{font-size:15px;margin:0 0 16px}.isteps{text-align:left;margin:0 0 18px;padding-left:22px;display:grid;gap:8px;font-size:15px}.isteps svg{width:18px;height:18px;vertical-align:-3px;color:var(--acc)}.inst.pay .note{text-align:center;margin:12px 0 0}.inst.pay .btn[disabled]{opacity:.7}.tiles.dm.t3{grid-template-columns:repeat(3,minmax(0,1fr))}.dm .tile{background:none;display:flex;flex-direction:column;align-items:center;gap:8px;padding:16px 10px;text-align:center;color:var(--ink)}.dm .tile svg{width:30px;height:30px;color:var(--acc)}.dm .tile b{font:600 14px/1.3 Inter,system-ui,sans-serif;margin:0}
 .trust{display:flex;flex-wrap:wrap;gap:8px 18px;justify-content:center;font-size:13px;color:var(--mute);margin:18px 0 4px}.trust span{display:inline-flex;gap:6px;align-items:center}.trust svg{width:18px;height:18px;color:var(--in)}
 .steps{padding-left:20px;margin:8px 0}.steps li{margin:6px 0}
-.lockp{max-width:360px;margin:12vh auto 0;text-align:center}.lockp h1{font:700 24px/1.2 "Libre Caslon Text",Georgia,serif;margin:16px 0 4px}.lockp .okc svg{width:26px;height:26px}
+.lockp{max-width:360px;margin:0 auto;padding-top:12vh;width:100%;text-align:center}.lockp h1{font:700 24px/1.2 "Libre Caslon Text",Georgia,serif;margin:16px 0 4px}.lockp .okc svg{width:26px;height:26px}
 .pinin{font-size:24px;letter-spacing:10px;text-align:center}
 .lookup{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:14px;padding:12px;margin:0 0 14px;font-size:14px;color:var(--mute)}
 .lookup b{display:block;color:var(--ink)}.lookup span span{display:block;font-size:13px}.lookup.miss{display:block}.lookup.miss span{display:block;margin-top:4px}
@@ -1031,7 +1032,7 @@ let F=F0();
 let R={book:'',r:'month',from:'',to:''};
 let PQ='',HS={q:'',s:'recent'},OB={k:''};
 function go(n,id){stack.push(V);V={n,id};if(n==='book')F=F0();render();toTop()}
-function toTop(){try{$('#app').scrollTop=0}catch(e){}}
+function toTop(){try{const a=$('#app');a.scrollTop=0;a.querySelectorAll(':scope>main,:scope>.onb').forEach(x=>x.scrollTop=0)}catch(e){}}
 function back(){V=stack.pop()||{n:'home'};render()}
 function tab(n){stack.length=0;V={n};render();toTop()}
 
