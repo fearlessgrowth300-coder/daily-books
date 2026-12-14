@@ -1102,6 +1102,23 @@ function go(n,id){stack.push(V);V={n,id};if(n==='book')F=F0();render();toTop()}
 function toTop(){try{const a=$('#app');a.scrollTop=0;a.querySelectorAll(':scope>main,:scope>.onb').forEach(x=>x.scrollTop=0)}catch(e){}}
 function back(){V=stack.pop()||{n:'home'};render()}
 function tab(n){stack.length=0;V={n};render();toTop()}
+/* ---------- the phone's back button: close a pop-up, then go back a screen, and only leave from Books ---------- */
+const NAV={on:false,exit:0};
+function navInit(){if(NAV.on)return;NAV.on=true;try{history.replaceState({db:'base'},'');history.pushState({db:'top'},'')}catch(e){}addEventListener('popstate',navPop)}
+function navBack(){
+  if(document.querySelector('.splash'))return true;
+  if(HW){hwClose();return true}
+  if(layer.innerHTML){close();return true}
+  if(WEB&&!AU.ready){if(AU.k==='code'||AU.k==='email'||AU.k==='phone'){AUACT.auback();return true}if(AU.k==='start'){AU.k='welcome';AU.err='';render();return true}return false}
+  if(locked())return false;
+  if(stack.length){back();toTop();return true}
+  if(V.n!=='home'){tab('home');return true}
+  return false}
+function navPop(){if(NAV.exit)return;
+  let done=false;try{done=navBack()}catch(e){done=true}
+  if(done){try{history.pushState({db:'top'},'')}catch(e){}return}
+  NAV.exit=setTimeout(()=>{NAV.exit=0;try{if(!history.state||history.state.db!=='top')history.pushState({db:'top'},'')}catch(e){}},2500);
+  toast('Press back again to leave Daybook')}
 
 /* ---------- render ---------- */
 const app=$('#app'),dock=$('#dock'),layer=$('#layer');
@@ -2116,6 +2133,7 @@ splash();autoInstall();
   const v=await loadLocal();
   if(valid(v)){S=norm(v)}
   applyTheme();
+  navInit();
   if(WEB){webBoot();return}
   render();
   if(storeMode==='memory')toast('Daybook cannot save on this phone right now. Download a backup before you close it.');
