@@ -219,7 +219,7 @@ tr.dh td{background:var(--panel);font-weight:600;font-size:13px}
 .seg{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:6px 0 8px;overflow-x:auto}.seg button{border:0;background:none;padding:10px 12px;font-size:15px;color:var(--mute);border-bottom:3px solid transparent;white-space:nowrap;font-weight:500}.seg button[aria-selected=true]{color:var(--acc);border-bottom-color:var(--acc)}
 .prow .pic{width:28px;color:var(--mute);display:grid;place-items:center;flex:none}.prow .pic svg{width:24px;height:24px}.pl{display:block;font-size:13px;color:var(--mute)}.pv{display:block;font-weight:600;overflow-wrap:anywhere}.pp{display:block;color:var(--mute)}.pa{color:var(--acc);flex:none}.pa svg{width:22px;height:22px}
 .lgrow{display:flex;gap:14px;align-items:center;padding:8px 0 12px}.lgrow b{display:block;color:var(--acc)}.lgrow span{display:block;font-size:13px;color:var(--mute)}
-.inst{text-align:center;padding:14px 2px 2px}.inst h2{justify-content:center;font-size:21px;margin:12px 0 6px}.inst>.m{font-size:15px;margin:0 0 16px}.isteps{text-align:left;margin:0 0 18px;padding-left:22px;display:grid;gap:8px;font-size:15px}.isteps svg{width:18px;height:18px;vertical-align:-3px;color:var(--acc)}.tiles.dm.t3{grid-template-columns:repeat(3,minmax(0,1fr))}.dm .tile{background:none;display:flex;flex-direction:column;align-items:center;gap:8px;padding:16px 10px;text-align:center;color:var(--ink)}.dm .tile svg{width:30px;height:30px;color:var(--acc)}.dm .tile b{font:600 14px/1.3 Inter,system-ui,sans-serif;margin:0}
+.inst{text-align:center;padding:14px 2px 2px}.inst h2{justify-content:center;font-size:21px;margin:12px 0 6px}.inst>.m{font-size:15px;margin:0 0 16px}.isteps{text-align:left;margin:0 0 18px;padding-left:22px;display:grid;gap:8px;font-size:15px}.isteps svg{width:18px;height:18px;vertical-align:-3px;color:var(--acc)}.inst.pay .note{text-align:center;margin:12px 0 0}.inst.pay .btn[disabled]{opacity:.7}.tiles.dm.t3{grid-template-columns:repeat(3,minmax(0,1fr))}.dm .tile{background:none;display:flex;flex-direction:column;align-items:center;gap:8px;padding:16px 10px;text-align:center;color:var(--ink)}.dm .tile svg{width:30px;height:30px;color:var(--acc)}.dm .tile b{font:600 14px/1.3 Inter,system-ui,sans-serif;margin:0}
 .trust{display:flex;flex-wrap:wrap;gap:8px 18px;justify-content:center;font-size:13px;color:var(--mute);margin:18px 0 4px}.trust span{display:inline-flex;gap:6px;align-items:center}.trust svg{width:18px;height:18px;color:var(--in)}
 .steps{padding-left:20px;margin:8px 0}.steps li{margin:6px 0}
 .lockp{max-width:360px;margin:12vh auto 0;text-align:center}.lockp h1{font:700 24px/1.2 "Libre Caslon Text",Georgia,serif;margin:16px 0 4px}.lockp .okc svg{width:26px;height:26px}
@@ -561,13 +561,67 @@ async function webBoot(){
   let ses=null;try{const {data}=await AU.sb.auth.getSession();ses=data&&data.session}catch(e){}
   if(ses&&ses.user){await webIn(ses.user)}else{AU.k='start';render()}
 }
+/* ---------- payments: ₦500 a month to share books (Paystack, through the paystack Edge Function) ---------- */
+const PAY={me:null,loaded:false,pending:[],busy:false,nudged:false};
+(function(){try{const q=new URLSearchParams(location.search);const r=q.get('reference')||q.get('trxref');if(r!==null){if(/^[A-Za-z0-9._=-]{1,100}$/.test(r))sessionStorage.setItem('daybook-payref',r);history.replaceState(null,'',location.pathname+location.hash)}}catch(e){}})();
+const payOn=()=>WEB&&!!AU.sb&&!!AU.user;
+const paidUntil=s=>s&&s.paid_until?new Date(s.paid_until).getTime():0;
+function payActive(){return paidUntil(PAY.me)+3*864e5>Date.now()}
+function payDate(){const t=paidUntil(PAY.me);return t?new Date(t).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'}):''}
+async function payLoad(){if(!payOn())return;
+  try{const {data,error}=await AU.sb.from('subscriptions').select('status,paid_until').eq('user_id',AU.user.id).maybeSingle();if(!error)PAY.me=data||null}catch(e){}
+  try{const {data,error}=await AU.sb.rpc('pending_shares');if(!error)PAY.pending=Array.isArray(data)?data:[]}catch(e){}
+  PAY.loaded=true;if(payActive())shQueue(0);shRender()}
+async function payCall(action,extra){
+  let r;try{r=await AU.sb.functions.invoke('paystack',{body:Object.assign({action},extra||{})})}catch(e){r={error:e}}
+  if(r.error){let m='Daybook could not reach the payment service. Check your connection and try again.';
+    try{const j=await r.error.context.json();if(j&&j.error==='not_configured')m='Payments are not switched on yet. Please try again later.';else if(j&&j.message)m=j.message}catch(e){}
+    throw new Error(m)}
+  return r.data}
+async function payInit(){if(!payOn())return;let ref='';try{ref=sessionStorage.getItem('daybook-payref')||''}catch(e){}
+  if(ref){try{sessionStorage.removeItem('daybook-payref')}catch(e){}toast('Checking your payment…');
+    try{const r=await payCall('verify',{reference:ref});await payLoad();if(r&&r.active)payDone();else toast('Paystack has not confirmed this payment yet. Daybook updates by itself once it does.')}catch(e){await payLoad();toast(e.message)}}
+  else await payLoad();
+  payNudge();
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')payLoad()});
+}
+function payNudge(){if(PAY.nudged||!payOn()||payActive()||!PAY.pending.length)return;
+  const t0=Date.now();const tick=()=>{if(payActive())return;if(!layer.innerHTML&&!HW&&!locked()&&!document.querySelector('.splash')&&AU.ready){PAY.nudged=true;paySheet('member');return}if(Date.now()-t0<60000)setTimeout(tick,1500)};setTimeout(tick,1200)}
+function paySheet(kind){
+  const p=PAY.pending[0];const who=p?esc(p.owner||'Someone'):'';const n=PAY.pending.reduce((a,x)=>a+(x.books||0),0);
+  const h=kind==='owner'?'Add people for ₦500 a month':kind==='member'&&p?'Open the book '+who+' shared':'Subscribe for ₦500 a month';
+  const t=kind==='owner'?'Using Daybook on your own is free. To add people to your books, you pay ₦500 a month, and each person you add pays ₦500 a month too. Shared books stay open while both of you are paid up.'
+    :kind==='member'&&p?who+' added you to '+(n===1?'a book':n+' books')+'. Subscribe for ₦500 a month to open '+(n===1?'it':'them')+' and add entries. Your own books stay free.'
+    :'Using Daybook on your own is free. A subscription lets you add people to your books and open books others share with you. Both people in a shared book pay ₦500 a month.';
+  sheet(`<div class="inst pay"><div class="sp-tile sm">${LOGO}</div><h2>${h}</h2><p class="m">${t}</p><div class="btns"><button class="btn" data-act="close">Not now</button><button class="btn pri" id="paygo">Pay ₦500 with Paystack</button></div><p class="note">Paystack takes cards, bank transfer and USSD. It charges ₦500 every month until you cancel, which you can do in Settings.</p></div>`,true);
+  $('#paygo').onclick=payStart}
+async function payStart(){if(PAY.busy)return;PAY.busy=true;const b=$('#paygo');if(b){b.disabled=true;b.innerHTML='<span class="spin sm"></span>Opening Paystack…'}
+  try{const r=await payCall('start',{callback:location.origin+location.pathname});
+    if(r&&typeof r.url==='string'&&/^https:\/\/([a-z0-9-]+\.)*paystack\.(com|co)\//i.test(r.url)){location.href=r.url;return}
+    throw new Error('Paystack did not open. Try again.')}
+  catch(e){toast(e.message)}
+  PAY.busy=false;const b2=$('#paygo');if(b2){b2.disabled=false;b2.textContent='Pay ₦500 with Paystack'}}
+function payDone(){sheet(`<div style="text-align:center;padding-top:10px"><div class="okc">${I.check}</div><h2 style="justify-content:center">You're subscribed</h2><p class="m" style="margin:0 0 16px">You can add people to your books, and books shared with you open once their owner is paid up too. Paystack takes ₦500 each month until you cancel.</p></div><div class="btns"><button class="btn pri" data-act="close">Got it</button></div>`,true)}
+async function payManage(){if(PAY.busy)return;PAY.busy=true;
+  try{const r=await payCall('manage');if(r&&typeof r.url==='string'&&/^https:\/\/([a-z0-9-]+\.)*paystack\.(com|co)\//i.test(r.url)){const w=window.open(r.url,'_blank','noopener');if(!w)location.href=r.url}else throw new Error('Paystack did not open. Try again.')}
+  catch(e){toast(e.message)}PAY.busy=false}
+function payCard(){if(!payOn())return'';const a=payActive(),st=PAY.me&&PAY.me.status;
+  const line=!PAY.loaded?'Checking…':a?(st==='non-renewing'||st==='cancelled'?'Paid until '+payDate()+'. It will not renew.':st==='payment_failed'?'Paystack could not take this month’s payment. Paid until '+payDate()+'.':'Active. Next payment around '+payDate()+'.'):'Not subscribed. Daybook is free on your own. Sharing books costs ₦500 a month for each person.';
+  return`<div class="card"><h3>Subscription</h3><p>${esc(line)}</p><div class="btns">${a&&st!=='cancelled'?'<button class="btn" data-act="paymanage">Manage or cancel</button>':'<button class="btn pri" data-act="paysub">Subscribe for ₦500 a month</button>'}</div></div>`}
+function payLockedHtml(){if(!payOn()||!PAY.pending.length)return'';const mine=payActive();
+  return PAY.pending.filter(p=>!mine||!p.owner_active).map(p=>{const who=esc(p.owner||'Someone'),n=p.books||1;
+    return`<div class="card"><h3>${who} shared ${n===1?'a book':n+' books'} with you</h3><p>${!mine?'Subscribe for ₦500 a month to open '+(n===1?'it':'them')+' and add entries.':who+'’s subscription has ended, so '+(n===1?'this book is':'these books are')+' closed until they renew it.'}</p>${!mine?'<div class="btns"><button class="btn pri" data-act="paysub">Subscribe for ₦500 a month</button></div>':''}</div>`}).join('')}
+function payBlock(next){if(!payOn())return false;if(payActive())return false;
+  if(!PAY.loaded){payLoad().then(()=>{if(payActive())next();else paySheet('owner')});return true}
+  paySheet('owner');return true}
+async function paySubOf(uid){if(!payOn()||!uid)return null;try{const {data,error}=await AU.sb.rpc('sub_active',{p_uid:uid});return error?null:!!data}catch(e){return null}}
 async function webIn(u){
   AU.user=u;AU.k='loading';render();
   if(S.acct&&S.acct!==u.id){await localWipe()}
   S.acct=u.id;if(!S.settings.email&&u.email)S.settings.email=u.email;if(!S.settings.mobile&&u.phone)S.settings.mobile=u.phone.replace(/^234/,'0');
   webShim();await cloudInit();
   if(CL.state!=='on'&&!S.settings.onboarded){AU.k='offline';render();return}
-  AU.ready=true;if(!S.settings.onboarded)OB.k='name';persist();render();webAcctSync();
+  AU.ready=true;if(!S.settings.onboarded)OB.k='name';persist();render();webAcctSync();payInit();
 }
 async function localWipe(){for(const e of S.entries)for(const id of e.files||[])await imgDel(id);if(S.settings.logo)await imgDel(S.settings.logo);S=blank();OB.k='';stack.length=0;V={n:'home'};CL.sent={};persist()}
 function webAcctSync(){
@@ -765,8 +819,8 @@ async function shPublish(){
   SH.busy=true;let changed=false;
   try{
     const want=shWant();S.pub=S.pub||{};
-    for(const [p,d] of Object.entries(want)){const h=hsh(JSON.stringify(Object.assign({},d,{updatedAt:0})));if(S.pub[p]===h)continue;await SH.db.doc(p).set(d);S.pub[p]=h;changed=true}
-    for(const p of Object.keys(S.pub)){if(!want[p]){await SH.db.doc(p).delete();delete S.pub[p];changed=true}}
+    for(const [p,d] of Object.entries(want)){const h=hsh(JSON.stringify(Object.assign({},d,{updatedAt:0})));if(S.pub[p]===h)continue;try{await SH.db.doc(p).set(d);S.pub[p]=h;changed=true}catch(e){}}
+    for(const p of Object.keys(S.pub)){if(!want[p]){try{await SH.db.doc(p).delete();delete S.pub[p];changed=true}catch(e){}}}
   }catch(e){}
   if(changed)persist();
   SH.busy=false;shWatch();
@@ -851,9 +905,9 @@ const curOf=c=>CUR.find(z=>z.c===c)||cur();
 function fmc(minor,c){const k=curOf(c);const v=Math.abs(minor)/100;return(minor<0?'−':'')+k.s+nf.format(v)}
 function sharedHome(){
   if(!isMember()&&!(WEB&&SH.ready))return'';
-  const bs=shBooks();
-  if(!bs.length){if(WEB)return'';if(!SH.acct)return'';return SH.booksState==='loading'?'':`<div class="sec"><span>Shared with you</span></div><p class="note">${SH.booksState==='slow'?'Daybook is still checking for shared books. Check your connection.':'No one has added you to a book yet. Once the owner adds you, the book shows here.'}</p>`}
-  return`<div class="sec"><span>Shared with you</span></div><div class="list">${bs.map(({id,d,ents})=>{const t=shTot(ents);return`<button class="row" data-shared="${esc(id)}"><span class="av">${I.ppl}</span><span class="grow"><span class="t" style="display:block">${esc(d.name)}</span><span class="m">${d.owner?'From '+esc(d.owner)+' · ':''}${esc(ROLES[d.role]?.n||'Viewer')}</span></span><span class="amt ${t.n<0?'neg':'pos'}">${esc(fmc(t.n,d.cur))}</span></button>`}).join('')}</div>`;
+  const bs=shBooks();const lk=payLockedHtml();
+  if(!bs.length){if(WEB)return lk;if(!SH.acct)return'';return SH.booksState==='loading'?'':`<div class="sec"><span>Shared with you</span></div><p class="note">${SH.booksState==='slow'?'Daybook is still checking for shared books. Check your connection.':'No one has added you to a book yet. Once the owner adds you, the book shows here.'}</p>`}
+  return lk+`<div class="sec"><span>Shared with you</span></div><div class="list">${bs.map(({id,d,ents})=>{const t=shTot(ents);return`<button class="row" data-shared="${esc(id)}"><span class="av">${I.ppl}</span><span class="grow"><span class="t" style="display:block">${esc(d.name)}</span><span class="m">${d.owner?'From '+esc(d.owner)+' · ':''}${esc(ROLES[d.role]?.n||'Viewer')}</span></span><span class="amt ${t.n<0?'neg':'pos'}">${esc(fmc(t.n,d.cur))}</span></button>`}).join('')}</div>`;
 }
 let SF={q:'',type:'all'};
 function vShared(){
@@ -1235,6 +1289,7 @@ function vSettings(){
   app.innerHTML=header('Settings','','','','')+`<main>
   <div class="card bizc"><div class="prof">${logoBox()}<div class="grow"><div class="t">${esc(st.biz||'Your business')}</div><div class="m ${done?'okm':'warn'}">${done?I.ok+'Business profile complete':I.warn+'Business profile not finished'}</div></div><button class="ib" data-go="bizprof" aria-label="Edit business profile" style="color:var(--acc)">${I.edit}</button></div>
    ${strength()}${done?'':`<button class="btn pri" data-act="bpmissing" style="width:100%;margin-top:12px">Add missing details ${I.chev}</button>`}</div>
+  ${payCard()}
   ${SH.owner?`<div class="card"><h3>Sharing your books</h3><p>${WEB?'Ask the people you work with to sign up for Daybook. Then add them to a book by their email or number, with the role you choose.':'You own this Daybook. Share its link with the people you want to add, and ask them to register. Then add them to a book by their email or number.'}</p></div>`:acctCard()}
   <div class="list">
    ${srow('team',I.ppl,'Business team',S.team.length?S.team.length+(S.team.length===1?' person · ':' people · ')+'add, remove or change roles':'Add, remove or change roles')}
@@ -1608,6 +1663,7 @@ function partyForm(p){
 
 /* ---------- people and roles ---------- */
 function memberFlow(bid){
+  if(payBlock(()=>memberFlow(bid)))return;
   const b=bid?book(bid):null;const live=!!(SH.owner&&SH.db);
   const others=S.team.filter(t=>!b||!b.members.some(m=>m.tid===t.id));
   sheet(`<h2><span class="grow">${b?'Add people to '+esc(b.name):'Add team member'}</span>${xBtn()}</h2>
@@ -1672,14 +1728,16 @@ function rolePick(t,bid,isNew,curRole){
     const m=b.members.find(z=>z.tid===t.id);
     if(m){m.role=role;logA(b.id,'changed '+t.name+'’s role to '+ROLES[role].n);close();commit();toast(t.name+' is now '+ROLES[role].n);return}
     b.members.push({tid:t.id,role,added:Date.now()});b.access='team';logA(b.id,'added '+t.name+' as '+ROLES[role].n);close();commit();
-    sheet(`<div style="text-align:center;padding-top:10px"><div class="okc">${I.check}</div><h2 style="justify-content:center">${esc(t.name)} added as ${ROLES[role].n}</h2><p class="m" style="margin:0 0 16px">This book has ${b.members.length+1} people now. ${t.uid?esc(t.name)+' can open it on their own phone now.':SH.owner&&SH.db?esc(t.name)+' gets it once they register with this email or number.':esc(t.name)+' is also on your team list.'}</p></div>
+    sheet(`<div style="text-align:center;padding-top:10px"><div class="okc">${I.check}</div><h2 style="justify-content:center">${esc(t.name)} added as ${ROLES[role].n}</h2><p class="m" style="margin:0 0 16px">This book has ${b.members.length+1} people now. ${t.uid&&WEB?'<span id="addmsg">Checking whether '+esc(t.name)+' has subscribed…</span>':t.uid?esc(t.name)+' can open it on their own phone now.':SH.owner&&SH.db?esc(t.name)+' gets it once they register with this email or number.':esc(t.name)+' is also on your team list.'}</p></div>
      <div style="display:flex;flex-direction:column;gap:10px"><button class="btn" data-act="addmember">Add more people</button><button class="btn pri" data-act="close">Done</button></div>`);
+    if(t.uid&&WEB)paySubOf(t.uid).then(ok=>{const el=$('#addmsg');if(!el)return;el.textContent=ok?t.name+' can open it on their own phone now.':ok===false?t.name+' needs a ₦500 a month subscription in their own Daybook to open it. The book opens for them as soon as they pay.':t.name+' can open it once they have a ₦500 a month subscription in their own Daybook.'});
   };
 }
 function memberSheet(tid){
   const b=book(V.id);const m=b.members.find(z=>z.tid===tid);const t=tm(tid);if(!m||!t)return;
-  sheet(`<h2><span class="grow">${esc(t.name)}</span>${xBtn()}</h2><p class="m" style="margin-top:-8px">${esc(ROLES[m.role].n)} in ${esc(b.name)}</p><ul class="perm">${permList(m.role)}</ul>
+  sheet(`<h2><span class="grow">${esc(t.name)}</span>${xBtn()}</h2><p class="m" style="margin-top:-8px">${esc(ROLES[m.role].n)} in ${esc(b.name)}</p>${WEB&&t.uid?'<p class="note" id="msub" style="margin-top:-6px">Checking their subscription…</p>':''}<ul class="perm">${permList(m.role)}</ul>
    <div class="list"><button class="row" id="mchg">Change role</button><button class="row" id="mrm" style="color:var(--out)">Remove from this book</button></div>`);
+  if(WEB&&t.uid)paySubOf(t.uid).then(ok=>{const el=$('#msub');if(el)el.textContent=ok?'Subscribed, so they can open this book.':ok===false?'Not subscribed yet, so this book stays closed to them until they pay ₦500 a month.':''});
   $('#mchg').onclick=()=>rolePick(t,b.id,false,m.role);
   $('#mrm').onclick=()=>confirmBox(`Remove ${t.name} from ${b.name}? Entries they made stay in the book.`,'Remove',()=>{b.members=b.members.filter(z=>z!==m);logA(b.id,'removed '+t.name);commit();toast(t.name+' removed from this book',()=>{b.members.push(m);commit()})});
 }
@@ -1800,7 +1858,7 @@ const ACT={back,close,
   newbook:()=>bookForm(),sample:loadSample,
   cashin:()=>entryForm('in'),cashout:()=>entryForm('out'),
   addmember:()=>{const bid=V.n==='book'||V.n==='bookset'?V.id:'';close();memberFlow(bid)},
-  newmember:()=>memberFlow(''),bpmissing:bpMissing,shareapp:shareApp,onpc:onPC,installapp:installApp,instgo:instGo,instlater:instLater,pinset:pinSheet,
+  newmember:()=>memberFlow(''),bpmissing:bpMissing,shareapp:shareApp,onpc:onPC,installapp:installApp,instgo:instGo,instlater:instLater,paysub:()=>paySheet('sub'),paymanage:payManage,pinset:pinSheet,
   rmlogo:()=>{const id=S.settings.logo;S.settings.logo='';commit();toast('Logo removed',()=>{S.settings.logo=id;commit()})},
   lock:()=>{UNLOCKED=false;close();render()},
   pinoff:()=>confirmBox('Turn off the PIN lock on this device?','Turn off',()=>{S.settings.pin='';S.settings.pinSalt='';commit();toast('PIN lock is off')},false),

@@ -16,6 +16,9 @@ What is in this folder
                         like an app, with its own icon, and open it offline
 - netlify.toml          settings Netlify reads when it takes the site
                         from GitHub
+- supabase/             the payment setup: payments-setup.sql (already
+                        run) and the two Paystack functions (already
+                        running in your Supabase project)
 
 
 STEP 1. Make the sign-up email send a 6-digit code
@@ -86,6 +89,47 @@ On iPhone or iPad (Safari):
 
 Send the same web address to everyone who should use Daybook, so they
 can install it the same way.
+
+
+STEP 2C. Switch on payments (Paystack, ₦500 a month)
+----------------------------------------------------
+How it works: using Daybook alone is free. To add people to a book,
+the owner pays ₦500 a month, and each person added pays ₦500 a month
+in their own Daybook. A shared book opens only while both are paid.
+The database checks this, not just the screens.
+
+Already done for you: the payment tables, the rules, and two Supabase
+functions called "paystack" and "paystack-webhook". Daybook makes the
+₦500 monthly plan in Paystack by itself the first time someone pays.
+Until you finish the steps below, the Pay button says payments are not
+switched on yet.
+
+1. Make a free account at https://paystack.com. Start in Test mode.
+   To take real money later, finish Paystack's business verification
+   ("Activate your business"), which asks for your business and bank
+   details.
+2. In Paystack, open Settings, then "API Keys & Webhooks". Copy the
+   Test Secret Key (it starts with sk_test_). Never send this key in
+   a chat or an email, and never put it in config.js.
+3. In Supabase, open your project, then "Edge Functions", then
+   "Secrets". Add a new secret:
+     Name:  PAYSTACK_SECRET_KEY
+     Value: the secret key you copied
+   Press Save.
+4. Back in Paystack's "API Keys & Webhooks", paste this in "Test
+   Webhook URL" and press Save:
+     https://akbgsrblgfnvdzoebarq.supabase.co/functions/v1/paystack-webhook
+5. Try it: open Daybook, go to Settings, tap "Subscribe for ₦500 a
+   month" and pay with the test card that Paystack's checkout shows.
+   Settings should then say "Active".
+6. When you're ready for real payments: in Supabase, change
+   PAYSTACK_SECRET_KEY to your Live Secret Key (sk_live_), and in
+   Paystack paste the same webhook address into "Live Webhook URL".
+
+You don't need Paystack's public key anywhere.
+
+People can see their subscription in Settings, and "Manage or cancel"
+opens Paystack's own page, where they can cancel or change their card.
 
 
 STEP 3. Try it yourself
