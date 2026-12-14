@@ -1,0 +1,106 @@
+DAYBOOK WEBSITE: WHAT IS LEFT TO SET UP
+=======================================
+
+Already done for you: your free Supabase project "Daybook" (London
+region) is made, the database is set up, and config.js already has
+your project address and public key. You do the steps below yourself.
+
+What is in this folder
+- index.html            the Daybook app
+- supabase.js           the sign-in library Daybook uses (do not change it)
+- config.js             your Supabase details (already filled in)
+- supabase-setup.sql    the database setup (already run, kept for reference)
+- SETUP-STEPS.txt       this guide
+
+
+STEP 1. Make the sign-up email send a 6-digit code
+--------------------------------------------------
+By default Supabase emails a link. Daybook asks for a 6-digit code
+instead, like the app in your recording, so the email has to show it.
+
+1. Sign in at supabase.com, open your project "Daybook", then open
+   "Authentication" in the menu on the left.
+2. Open "Emails" (it may be called "Email Templates").
+3. Open the template called "Magic link" (or "Magic Link").
+4. Replace the message with this, then press Save:
+
+     Your Daybook code is {{ .Token }}
+
+     Type this code in Daybook to log in. It works for one hour.
+     If you did not ask for it, you can ignore this email.
+
+   Subject line, for example: Your Daybook code
+
+5. Do the same for the template called "Confirm sign up".
+
+Keep {{ .Token }} exactly as written, with the two curly brackets on
+each side. Supabase swaps it for the real code.
+
+
+STEP 2. Put the website online for free (Netlify Drop)
+------------------------------------------------------
+1. Go to https://app.netlify.com/drop on a computer.
+2. Drag this whole folder onto the page.
+3. Netlify gives you a web address for Daybook.
+4. Sign up for a free Netlify account when it offers to "claim" the
+   site, so the site stays yours. Until you claim it, Netlify keeps it
+   behind a temporary password and may remove it.
+5. If Netlify shows the site as private or password protected, open
+   the site's settings and turn that off, so other people can open it.
+6. In Supabase, open Authentication, then "URL Configuration", and put
+   your new Netlify web address in "Site URL". Press Save.
+
+To change the website later, open your site in Netlify, go to
+"Deploys", and drag the updated folder onto it.
+
+
+STEP 3. Try it yourself
+-----------------------
+1. Open your Daybook web address.
+2. Press "Continue with email", type your email, and press the button.
+3. Type the 6-digit code from the email.
+4. Set up your business, add a book, and add an entry.
+
+Important: Supabase's own email sender is only for testing. It sends
+just 2 emails an hour for the whole project. So test with one or two
+emails only, and do step 4 before you invite other people.
+
+
+STEP 4. Before you invite other people: your own email sender
+--------------------------------------------------------------
+To send codes to many people, connect a free email sending service,
+for example Brevo (https://www.brevo.com) or Resend (https://resend.com).
+
+1. Make an account at one of them and follow its steps to verify your
+   email address or your own website name (domain).
+2. It gives you SMTP details: a host, a port, a user name and a password.
+3. In Supabase, open Authentication, then "Emails", then "SMTP Settings",
+   turn on "Enable Custom SMTP", paste those details, and save.
+4. In Authentication, then "Rate Limits", you can then raise the number
+   of emails sent per hour.
+
+
+LATER: sign up with a phone number
+----------------------------------
+Phone sign-up needs a text message service such as Twilio, which costs
+money for each text. When you want it:
+1. In Supabase, open Authentication, then "Sign In / Providers", then
+   "Phone", and connect your text service there.
+2. In config.js, change  phone:false  to  phone:true  and upload the
+   folder again.
+Until then, Daybook's "Continue with phone" button says it is coming soon.
+
+
+GOOD TO KNOW
+------------
+- The free Supabase plan allows up to 50,000 people a month and 500 MB
+  of data, which is plenty to start.
+- A free Supabase project goes to sleep after a week with no use. You
+  can wake it from the Supabase dashboard. The paid plan (from $25 a
+  month) does not sleep.
+- A code can be asked for once a minute, and it works for one hour.
+- People who use the same email on another phone or computer see the
+  same records after they log in.
+- When the owner adds someone by email, Daybook checks if that email
+  was used to sign up and shows their name. If they sign up later,
+  Daybook links them by itself.
