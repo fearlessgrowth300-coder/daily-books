@@ -11,6 +11,11 @@ What is in this folder
 - config.js             your Supabase details (already filled in)
 - supabase-setup.sql    the database setup (already run, kept for reference)
 - SETUP-STEPS.txt       this guide
+- manifest.webmanifest, sw.js and the icons folder
+                        what lets people install Daybook on their phone
+                        like an app, with its own icon, and open it offline
+- netlify.toml          settings Netlify reads when it takes the site
+                        from GitHub
 
 
 STEP 1. Make the sign-up email send a 6-digit code
@@ -37,21 +42,50 @@ Keep {{ .Token }} exactly as written, with the two curly brackets on
 each side. Supabase swaps it for the real code.
 
 
-STEP 2. Put the website online for free (Netlify Drop)
-------------------------------------------------------
-1. Go to https://app.netlify.com/drop on a computer.
-2. Drag this whole folder onto the page.
-3. Netlify gives you a web address for Daybook.
-4. Sign up for a free Netlify account when it offers to "claim" the
-   site, so the site stays yours. Until you claim it, Netlify keeps it
-   behind a temporary password and may remove it.
-5. If Netlify shows the site as private or password protected, open
-   the site's settings and turn that off, so other people can open it.
-6. In Supabase, open Authentication, then "URL Configuration", and put
-   your new Netlify web address in "Site URL". Press Save.
+STEP 2. Put the website online for free (Netlify, from GitHub)
+--------------------------------------------------------------
+Your code is in GitHub (fearlessgrowth300-coder/daily-books). Netlify
+can take it from there, and every change pushed to GitHub then goes
+live by itself.
 
-To change the website later, open your site in Netlify, go to
-"Deploys", and drag the updated folder onto it.
+1. Go to https://app.netlify.com and sign up or log in. Choosing
+   "Sign up with GitHub" is easiest.
+2. Press "Add new site", then "Import an existing project", then
+   "GitHub". Let Netlify see the daily-books repository when GitHub
+   asks.
+3. Pick daily-books and branch main. Leave the build command empty and
+   the publish directory as it is (netlify.toml already says "."),
+   then press Deploy.
+4. Netlify gives you a web address for Daybook, ending in
+   netlify.app. You can change the first part under "Site
+   configuration", then "Change site name".
+5. In Supabase, open Authentication, then "URL Configuration", and put
+   your Netlify web address in "Site URL". Press Save.
+
+If you'd rather not connect GitHub, you can still drag this whole
+folder onto https://app.netlify.com/drop instead. Then claim the site
+with a free Netlify account, and drag the folder onto "Deploys" again
+each time you change it.
+
+
+STEP 2B. Install Daybook on a phone
+-----------------------------------
+Daybook installs straight from its web address, with no app store.
+It gets its own icon on the home screen and opens full screen.
+
+On Android (Chrome):
+1. Open the Daybook web address in Chrome.
+2. Tap "Install" when Chrome offers it, or open the menu (three dots)
+   and tap "Install app" or "Add to Home screen".
+   Daybook also has an "Install app" button in Settings.
+
+On iPhone or iPad (Safari):
+1. Open the Daybook web address in Safari.
+2. Tap the Share button (the square with an arrow), then "Add to
+   Home Screen", then "Add".
+
+Send the same web address to everyone who should use Daybook, so they
+can install it the same way.
 
 
 STEP 3. Try it yourself
@@ -86,8 +120,8 @@ Phone sign-up needs a text message service such as Twilio, which costs
 money for each text. When you want it:
 1. In Supabase, open Authentication, then "Sign In / Providers", then
    "Phone", and connect your text service there.
-2. In config.js, change  phone:false  to  phone:true  and upload the
-   folder again.
+2. In config.js, change  phone:false  to  phone:true  and save the
+   change to GitHub (or upload the folder again).
 Until then, Daybook's "Continue with phone" button says it is coming soon.
 
 
