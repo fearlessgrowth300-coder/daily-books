@@ -1,7 +1,7 @@
 // Daybook service worker: keeps the app's own files so it opens offline.
 // It only handles files from this website. Supabase and other outside
 // addresses are never cached, so your books always come fresh from Supabase.
-const CACHE = 'daybook-v11';
+const CACHE = 'daybook-v12';
 const SHELL = [
   './',
   'config.js',
@@ -11,7 +11,8 @@ const SHELL = [
   'icons/icon-512.png',
   'icons/icon-maskable-512.png',
   'icons/apple-touch-icon.png',
-  'icons/favicon-32.png'
+  'icons/favicon-32.png',
+  'jspdf.umd.min.js'
 ];
 
 self.addEventListener('install', (e) => {
@@ -34,8 +35,13 @@ self.addEventListener('fetch', (e) => {
 
   // Network first, so updates show up as soon as the phone is online.
   // When offline, fall back to the saved copy (and to the app page for any page visit).
+  // A page visit waits at most 4 seconds for the network on a weak signal,
+  // then opens the saved copy so the app still starts.
+  const net = req.mode === 'navigate'
+    ? Promise.race([fetch(req), new Promise((_, no) => setTimeout(() => no(new Error('slow')), 4000))])
+    : fetch(req);
   e.respondWith(
-    fetch(req)
+    net
       .then((res) => {
         if (res && res.ok && res.type === 'basic' && !res.redirected) {
           const copy = res.clone();

@@ -396,7 +396,7 @@ details.faq p{margin:0 0 12px;color:var(--mute);font-size:15px}
 .aubtns svg,.btn.wide svg{width:20px;height:20px}
 .btn.pri svg{color:inherit}
 .btn svg{width:20px;height:20px;flex:none;vertical-align:-4px}
-a.btn{text-decoration:none;color:inherit}a.btn.pri{color:#fff}.rmd .btn,a.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px}.rmd h3{margin:0}.dsum .dsh{display:flex;align-items:baseline;justify-content:space-between;gap:8px}.dsum h3{margin:0}.dsg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}.dsg>div{background:var(--tint);border-radius:12px;padding:10px}.dsg .lab{display:block;font-size:12.5px;color:var(--mute)}.dsg b{display:block;font-size:clamp(13px,3.9vw,16px);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dsum .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px}.rcprev{border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:0 0 14px;min-height:120px;display:grid;place-items:center;background:#fff}.rcprev img{width:100%;display:block}.savedcard+.btns .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px}#rcimg,#rcpdf{display:inline-flex;align-items:center;justify-content:center;gap:8px}
+a.btn{text-decoration:none;color:inherit}a.btn.pri{color:#fff}.rmd .btn,a.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px}.rmd h3{margin:0}#offpill{position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 8px);z-index:60;background:#2b3136;color:#fff;font-size:13px;font-weight:600;padding:7px 14px;border-radius:999px;box-shadow:0 4px 14px rgba(0,0,0,.25);white-space:nowrap;pointer-events:none}.dsum .dsh{display:flex;align-items:baseline;justify-content:space-between;gap:8px}.dsum h3{margin:0}.dsg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}.dsg>div{background:var(--tint);border-radius:12px;padding:10px}.dsg .lab{display:block;font-size:12.5px;color:var(--mute)}.dsg b{display:block;font-size:clamp(13px,3.9vw,16px);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dsum .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px}.rcprev{border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:0 0 14px;min-height:120px;display:grid;place-items:center;background:#fff}.rcprev img{width:100%;display:block}.savedcard+.btns .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px}#rcimg,#rcpdf{display:inline-flex;align-items:center;justify-content:center;gap:8px}
 .btn.wide svg,.aubtns svg{width:20px;height:20px}
 .aucode{position:relative;margin:10px 0 12px}
 .aucode input{position:absolute;inset:0;width:100%;height:100%;opacity:.01;border:0;font-size:16px;caret-color:transparent;color:transparent;background:transparent}
@@ -587,9 +587,37 @@ async function webBoot(){
   if(!cfgOk()){AU.k='config';render();return}
   if(!window.supabase||!supabase.createClient){AU.k='noload';render();return}
   AU.sb=supabase.createClient(DAYBOOK.url.replace(/\/$/,''),DAYBOOK.key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
-  let ses=null;try{const {data}=await AU.sb.auth.getSession();ses=data&&data.session}catch(e){}
-  if(ses&&ses.user){await webIn(ses.user)}else{AU.k='welcome';render()}
+  let ses=null,err=null;try{const r=await AU.sb.auth.getSession();ses=r.data&&r.data.session;err=r.error}catch(e){err=e}
+  if(ses&&ses.user){await webIn(ses.user);return}
+  const su=savedUser();
+  if(su&&(!navigator.onLine||netErr(err))&&S.acct===su.id){NET.waitAuth=true;await webIn(su);return}
+  AU.k='welcome';render()
 }
+/* ---------- offline: keep working without data, sync when the network comes back ---------- */
+const NET={on:navigator.onLine!==false,waitAuth:false,timer:0};
+function savedUser(){try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!/^sb-.*-auth-token$/.test(k))continue;const v=JSON.parse(localStorage.getItem(k)||'null');const u=v&&(v.user||(v.currentSession&&v.currentSession.user));if(u&&u.id)return{id:u.id,email:u.email||'',phone:u.phone||''}}}catch(e){}return null}
+function netErr(e){if(!e)return false;const m=String(e.message||e.name||e);return e.status===0||/fetch|network|retryable|load failed|timed? ?out/i.test(m)||/Retryable/.test(e.name||'')}
+function netPill(){let el=document.getElementById('offpill');if(NET.on){if(el)el.remove();return}
+  if(!el){el=document.createElement('div');el.id='offpill';el.setAttribute('role','status');document.body.appendChild(el)}el.textContent='Offline. Entries save on this phone.'}
+function outq(){try{const q=JSON.parse(localStorage.getItem('daybook-outq')||'[]');return Array.isArray(q)?q:[]}catch(e){return[]}}
+function outqSave(q){try{if(q.length)localStorage.setItem('daybook-outq',JSON.stringify(q));else localStorage.removeItem('daybook-outq')}catch(e){}}
+function outqAdd(job){const q=outq();job.uid=AU.user&&AU.user.id;q.push(job);outqSave(q)}
+async function outqFlush(){if(!SH.db||navigator.onLine===false||NET.flushing)return;NET.flushing=true;let q=outq(),n=0;
+  while(q.length){const j=q[0];if(j.uid&&AU.user&&j.uid!==AU.user.id){q.shift();continue}try{await SH.db.doc(j.path).set(j.data);q.shift();n++;outqSave(q)}catch(e){break}}
+  outqSave(q);NET.flushing=false;if(n)toast(n===1?'Your saved shared-book entry was sent.':n+' saved shared-book entries were sent.')}
+function syncMark(t){try{localStorage.setItem('daybook-synced',String(t||Date.now()))}catch(e){}}
+function syncCut(){const v=Number(localStorage.getItem('daybook-synced')||0);return v>0?Math.min(v,BOOT):BOOT}
+async function netBack(){NET.on=true;netPill();if(!AU.sb||!AU.user)return;
+  if(NET.waitAuth){try{const r=await AU.sb.auth.getSession();const ses=r.data&&r.data.session;if(ses&&ses.user){NET.waitAuth=false;AU.user=ses.user}else if(!netErr(r.error)){NET.waitAuth=false;toast('Please log in again to sync your records.');return}else return}catch(e){return}}
+  const was=S.updatedAt>CL.at||CL.state!=='on';
+  if(CL.col&&(CL.state==='off'||CL.state==='error'))await cloudPull();else if(S.updatedAt>CL.at)cloudQueue(0);
+  try{if(SH.ready)shQueue(0)}catch(e){}
+  outqFlush();
+  if(was)setTimeout(()=>{if(CL.state==='on'&&S.updatedAt<=CL.at)toast('Back online. Your records are synced.')},2500)}
+addEventListener('online',()=>netBack());
+addEventListener('offline',()=>{NET.on=false;netPill()});
+setTimeout(netPill,0);
+setInterval(()=>{if(navigator.onLine===false||!AU.user)return;if(!NET.on||NET.waitAuth||(CL.col&&(CL.state==='off'||CL.state==='error')))netBack()},30000);
 /* ---------- payments: ₦500 a month to share books (Paystack, through the paystack Edge Function) ---------- */
 const PAY={me:null,loaded:false,pending:[],busy:0,nudged:false};
 (function(){try{const q=new URLSearchParams(location.search);const r=q.get('reference')||q.get('trxref');if(r!==null){if(/^[A-Za-z0-9._=-]{1,100}$/.test(r))sessionStorage.setItem('daybook-payref',r);history.replaceState(null,'',location.pathname+location.hash)}}catch(e){}})();
@@ -773,6 +801,11 @@ async function cloudInit(){
     const id=await user.id();if(!id)return;
     CL.db=db;CL.col=db.collection('data/users/'+id);CL.state='checking';renderIfSettings();
     shInit(db,user,id);
+    await cloudPull();
+  }catch(e){CL.state='off';renderIfSettings()}
+}
+async function cloudPull(){
+  try{
     let snap=null;
     for(let i=0;i<3;i++){snap=await CL.col.get();if(!snap.metadata.fromCache)break;await new Promise(r=>setTimeout(r,3000));snap=null}
     if(!snap){CL.state='off';renderIfSettings();return}
@@ -783,16 +816,16 @@ async function cloudInit(){
       const next={books:meta.books||[],parties:meta.parties||[],team:meta.team||[],log:meta.log||[],settings:meta.settings||{},entries:chunks,updatedAt:meta.updatedAt};
       if(valid(next)){
         norm(next);
-        const fresh=k=>S[k].filter(x=>(x.created||0)>=BOOT&&!next[k].some(y=>y.id===x.id));
+        const cut=syncCut();const fresh=k=>S[k].filter(x=>(x.created||0)>=cut&&!next[k].some(y=>y.id===x.id));
         const add={books:fresh('books'),parties:fresh('parties'),team:fresh('team'),entries:fresh('entries')};
         next.books.push(...add.books);next.parties.push(...add.parties);next.team.push(...add.team);next.entries.push(...add.entries);
         S=next;applyTheme();
-        if(add.books.length+add.parties.length+add.entries.length+add.team.length){S.updatedAt=Date.now()}
+        if(add.books.length+add.parties.length+add.entries.length+add.team.length){S.updatedAt=Math.max(Date.now(),(meta.updatedAt||0)+1)}
         OB.k='';persist();render();shLink();shQueue(0);toast('Loaded your latest records from '+ACCT());
       }
       CL.sent={};for(const k in docs)CL.sent[k]=JSON.stringify(docs[k]);
     }else{for(const k in docs)CL.sent[k]=JSON.stringify(docs[k]);if(S.updatedAt>(meta?meta.updatedAt:0))cloudQueue(0)}
-    CL.state='on';CL.at=meta?meta.updatedAt:0;if(S.updatedAt>CL.at)cloudQueue(0);renderIfSettings();
+    CL.state='on';CL.at=meta?meta.updatedAt:0;if(S.updatedAt>CL.at)cloudQueue(0);else syncMark();renderIfSettings();
   }catch(e){CL.state='off';renderIfSettings()}
 }
 function cloudQueue(ms=2500){if(!CL.col||CL.state==='checking')return;clearTimeout(CL.timer);CL.timer=setTimeout(cloudPush,ms)}
@@ -809,7 +842,7 @@ async function cloudPush(){
       await CL.col.doc(k).set(want[k]);CL.sent[k]=j;
     }
     for(const k of Object.keys(CL.sent)){if(/^c\d+$/.test(k)&&!want[k]){await CL.col.doc(k).delete();delete CL.sent[k]}}
-    CL.state='on';CL.at=S.updatedAt;
+    CL.state='on';CL.at=S.updatedAt;syncMark();
   }catch(e){CL.state=e&&e.code==='quota_exceeded'?'full':'error'}
   CL.busy=false;renderIfSettings();
   if(CL.again){CL.again=false;cloudQueue(500)}
@@ -831,7 +864,7 @@ async function shInit(db,user,id){
   try{
     SH.db=db;SH.user=user;SH.me=id;
     SH.owner=typeof user.isOwner==='function'?!!(await user.isOwner()):false;
-    SH.ready=true;SH.acctState='loading';
+    SH.ready=true;SH.acctState='loading';setTimeout(outqFlush,1500);
     db.doc('accounts/'+id).onSnapshot(s=>{SH.acct=s.exists?s.data():null;if(s.exists||!s.metadata.fromCache)SH.acctState=s.exists?'on':'none';shRender()},()=>{SH.acctState='off';shRender()});
     setTimeout(()=>{if(SH.acctState==='loading'){SH.acctState='none';shRender()}},10000);
     if(SH.owner&&!WEB){
@@ -999,13 +1032,16 @@ function shEntryForm(type,e){
    <p class="note">This goes into ${esc(d.name)} the next time the owner opens their Daybook.</p>
    <div class="btns"><button class="btn pri" type="submit">Save</button></div></form>`);
   const sm=$('#sxm');if(sm)sm.onclick=ev=>{const c=ev.target.closest('[data-mode]');if(!c)return;mode=mode===c.dataset.mode?'':c.dataset.mode;sm.querySelectorAll('[data-mode]').forEach(k=>k.setAttribute('aria-pressed',k.dataset.mode===mode))};
-  const send=async(op,ent)=>{try{await SH.db.doc('members/'+SH.me+'/outbox/'+nid()).set({op,bookId:x.id,entry:ent,at:Date.now(),ouid:x.d.ouid||''});return true}catch(err){toast('Daybook could not send this. Check your connection and try again.');return false}};
+  const send=async(op,ent)=>{const job={path:'members/'+SH.me+'/outbox/'+nid(),data:{op,bookId:x.id,entry:ent,at:Date.now(),ouid:x.d.ouid||''}};
+    if(navigator.onLine===false){outqAdd(job);return'q'}
+    try{await SH.db.doc(job.path).set(job.data);return true}catch(err){if(netErr(err)||navigator.onLine===false){outqAdd(job);return'q'}toast('Daybook could not send this. Check your connection and try again.');return false}};
+  const QMSG='Saved on this phone. It sends by itself when you are back online.';
   $('#sxf').onsubmit=async ev=>{ev.preventDefault();const amt=Math.round(parseFloat(($('#sxa').value||'').replace(/[^0-9.]/g,''))*100);if(!(amt>0)){$('#sxerr').hidden=false;return}
     const extra={};layer.querySelectorAll('[data-sx]').forEach(i=>{const v=i.value.trim();if(v)extra[i.dataset.sx]=v});
     const ent={id:e?e.id:nid(),type:y.type,amt,date:$('#sxd').value||today(),time:$('#sxt').value||'',party:$('#sxp')?$('#sxp').value.trim():y.party||'',remark:$('#sxr').value.trim(),category:$('#sxc')?$('#sxc').value:y.category||'',mode,extra};
     ev.target.querySelector('[type=submit]').disabled=true;
-    if(await send(e?'edit':'add',ent)){close();toast(e?'Change sent':'Saved. It joins the book when the owner next opens Daybook.')}else ev.target.querySelector('[type=submit]').disabled=false};
-  $('#sxdel')?.addEventListener('click',()=>confirmBox('Delete this entry from '+d.name+'?','Delete',async()=>{if(await send('del',{id:e.id}))toast('Delete sent. It happens when the owner next opens Daybook.')}));
+    const r=await send(e?'edit':'add',ent);if(r){close();toast(r==='q'?QMSG:e?'Change sent':'Saved. It joins the book when the owner next opens Daybook.')}else ev.target.querySelector('[type=submit]').disabled=false};
+  $('#sxdel')?.addEventListener('click',()=>confirmBox('Delete this entry from '+d.name+'?','Delete',async()=>{const r=await send('del',{id:e.id});if(r)toast(r==='q'?QMSG:'Delete sent. It happens when the owner next opens Daybook.')}));
 }
 function shCSV(){
   const x=shBook(V.id);if(!x)return;const d=x.d;let bal=0;
@@ -1445,7 +1481,7 @@ function vBizSet(){
 }
 function vAppSet(){
   const st=S.settings;
-  const cs={off:'Your records are saved on this device only.',checking:'Checking '+ACCT()+' for a backup…',on:'Your records are also backed up to '+ACCT()+(CL.at?', last at '+new Date(CL.at).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}):'')+'. Receipt photos and files stay on this device.',error:'The last backup to '+ACCT()+' did not go through. It will try again on your next change.',full:(WEB?'Your Daybook account':'Your Claude account')+' backup is full. Download a backup file to keep everything safe.'}[CL.state];
+  const cs={off:WEB&&AU.user?'You are offline or the sync did not start. Your records are safe on this phone and sync when you are back online.':'Your records are saved on this device only.',checking:'Checking '+ACCT()+' for a backup…',on:'Your records are also backed up to '+ACCT()+(CL.at?', last at '+new Date(CL.at).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}):'')+'. Receipt photos and files stay on this device.',error:'Some changes are not synced to '+ACCT()+' yet. They are safe on this phone and sync by themselves when you are back online.',full:(WEB?'Your Daybook account':'Your Claude account')+' backup is full. Download a backup file to keep everything safe.'}[CL.state];
   app.innerHTML=header('App settings','',backBtn(),'')+`<main>
   <div class="f"><label for="slg">Language</label><select id="slg"><option selected>English</option></select><div class="note" style="text-align:left;margin-top:4px">More languages are planned.</div></div>
   <div class="f"><label for="sth">Theme</label><select id="sth"><option value="system" ${st.theme==='system'?'selected':''}>Same as my phone</option><option value="light" ${st.theme==='light'?'selected':''}>Light</option><option value="dark" ${st.theme==='dark'?'selected':''}>Dark</option></select></div>
