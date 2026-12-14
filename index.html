@@ -2,10 +2,10 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <title>Daybook</title>
 <meta name="description" content="Daybook: a simple money record book for small businesses and households.">
-<link rel="manifest" href="manifest.webmanifest">
+<link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials">
 <meta name="theme-color" content="#0b5d63" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0f4a4f" media="(prefers-color-scheme: dark)">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
@@ -19,8 +19,9 @@
 // Install as an app: keep the browser's install offer for the Install app button, and turn on offline opening.
 window.DBI={evt:null,installed:false};
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();DBI.evt=e;dispatchEvent(new Event('dbichange'))});
+['gesturestart','gesturechange'].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
 addEventListener('appinstalled',()=>{DBI.evt=null;DBI.installed=true;dispatchEvent(new Event('dbichange'))});
-if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='127.0.0.1'))addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})});
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='127.0.0.1'))addEventListener('load',()=>{navigator.serviceWorker.register('/sw.js',{scope:'/'}).catch(()=>{})});
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Libre+Caslon+Text:wght@400;700&display=swap" rel="stylesheet">
@@ -32,18 +33,24 @@ if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostnam
 --in:light-dark(#0a6b52,#5cc9a7);--out:light-dark(#b42318,#f28b7d);--acc:light-dark(#0b5d63,#6cc4c0)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none;touch-action:manipulation}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent;position:fixed;inset:0;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+input,textarea,select,[contenteditable]{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+img,svg{-webkit-user-drag:none}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 :focus-visible{outline:3px solid var(--acc);outline-offset:2px}
-#app{max-width:620px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;background:var(--bg)}
+#app{max-width:620px;margin:0 auto;height:100%;height:100dvh;overflow-x:hidden;overflow-y:auto;overscroll-behavior:none;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;background:var(--bg)}
+#app>*{flex-shrink:0}#app>main{flex:1 0 auto}
+.scrim,.sheet{overscroll-behavior:contain}
 header.top{background:var(--brand);color:var(--brandInk);padding:calc(14px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 18px max(16px,env(safe-area-inset-left,0px))}
 .bar{display:flex;align-items:center;gap:8px;min-height:44px}
 .bar h1{font:600 19px/1.2 Inter,sans-serif;margin:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bar small{display:block;font-size:13px;opacity:.8;font-weight:400}
 .ib{width:44px;height:44px;border:0;border-radius:12px;background:transparent;display:grid;place-items:center;color:inherit;flex:none}
-.ib:hover{background:rgba(255,255,255,.12)}
+@media (hover:hover){.ib:hover{background:rgba(255,255,255,.12)}}
+.ib:active{background:rgba(255,255,255,.18)}
 .ib svg{width:22px;height:22px}
 .hero{margin-top:10px}
 .hero .lab{font-size:14px;opacity:.85}
@@ -53,7 +60,9 @@ main{flex:1;padding:12px 16px 120px}
 .sec{font-size:14px;color:var(--mute);margin:18px 2px 8px;display:flex;justify-content:space-between;align-items:center}
 .list{display:flex;flex-direction:column}
 .row{display:flex;align-items:center;gap:12px;padding:12px 4px;border-bottom:1px solid var(--line);background:none;border-left:0;border-right:0;border-top:0;text-align:left;width:100%;min-height:64px}
-.row:hover{background:var(--panel)}
+@media (hover:hover){.row:hover{background:var(--panel)}}
+.row:active,.tile:active,.chip:active{background:var(--panel)}
+.btn:active{filter:brightness(.92)}
 .av{width:42px;height:42px;border-radius:12px;background:var(--tint);color:var(--acc);display:grid;place-items:center;font-weight:700;flex:none}
 .grow{flex:1;min-width:0}
 .t{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -88,7 +97,7 @@ main{flex:1;padding:12px 16px 120px}
 select.chip{appearance:none;-webkit-appearance:none;padding-right:28px;background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%);background-position:calc(100% - 15px) 16px,calc(100% - 10px) 16px;background-size:5px 5px;background-repeat:no-repeat}
 .day{font-size:13px;color:var(--mute);margin:16px 2px 4px;font-weight:600}
 .ent{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);background:none;padding:12px 4px}
-.ent:hover{background:var(--panel)}
+@media (hover:hover){.ent:hover{background:var(--panel)}}.ent:active{background:var(--panel)}
 .ent .l1{display:flex;gap:10px;justify-content:space-between;align-items:baseline}
 .ent .l2{display:flex;gap:10px;justify-content:space-between;align-items:center;margin-top:6px}
 .tags{display:flex;gap:6px;flex-wrap:wrap}
@@ -1010,9 +1019,10 @@ const F0=()=>({q:'',r:'all',from:'',to:'',type:'all',mode:'all',by:'all',cat:'al
 let F=F0();
 let R={book:'',r:'month',from:'',to:''};
 let PQ='',HS={q:'',s:'recent'},OB={k:''};
-function go(n,id){stack.push(V);V={n,id};if(n==='book')F=F0();render();scrollTo(0,0)}
+function go(n,id){stack.push(V);V={n,id};if(n==='book')F=F0();render();toTop()}
+function toTop(){try{$('#app').scrollTop=0}catch(e){}}
 function back(){V=stack.pop()||{n:'home'};render()}
-function tab(n){stack.length=0;V={n};render();scrollTo(0,0)}
+function tab(n){stack.length=0;V={n};render();toTop()}
 
 /* ---------- render ---------- */
 const app=$('#app'),dock=$('#dock'),layer=$('#layer');
@@ -1076,7 +1086,7 @@ function obFinish(){
   st.onboarded=true;OB.k='setup';V={n:'home'};stack.length=0;commit();
   setTimeout(()=>{if(OB.k==='setup'){OB.k='welcome';render()}},900);
 }
-function obEnd(tourToo){const b=S.books[0];OB.k='';stack.length=0;V={n:'home'};if(b){stack.push(V);V={n:'book',id:b.id};F=F0()}render();scrollTo(0,0);if(tourToo)tour(0)}
+function obEnd(tourToo){const b=S.books[0];OB.k='';stack.length=0;V={n:'home'};if(b){stack.push(V);V={n:'book',id:b.id};F=F0()}render();toTop();if(tourToo)tour(0)}
 function newBook(name,access){const b={id:nid(),name,created:Date.now(),access:access||'me',members:[],fields:{party:true,cat:true,mode:true,files:true},custom:[]};S.books.push(b);return b}
 
 /* ---------- home ---------- */
@@ -1201,7 +1211,7 @@ function vTeam(){
   </main><button class="fab" data-act="newmember" style="bottom:calc(20px + env(safe-area-inset-bottom,0px))">${I.addp}Add team member</button>`;
   dock.innerHTML='';
 }
-const FAQ=[['How do I let someone see my book on their own phone?',WEB?'Ask them to open the Daybook website and sign up with their email. Then open the book, tap the add-person button and type that email or the mobile number in their profile, and pick a role.':'Share your Daybook link with them and ask them to open it and tap Register, using their email or mobile number. Then open the book, tap the add-person button and type that email or number. Daybook shows the name they registered with. Pick a role and they will see the book on their phone.'],['How do I add an entry?','Open a book and tap Cash in when money comes to you, or Cash out when you pay. Type the amount, then add who, what for and a receipt if you like.'],
+const FAQ=[['How do I let someone see my book on their own phone?',WEB?'Share Daybook with them from Settings. They install it and sign up with their email. Then open the book, tap the add-person button and type that email or the mobile number in their profile, and pick a role.':'Share your Daybook link with them and ask them to open it and tap Register, using their email or mobile number. Then open the book, tap the add-person button and type that email or number. Daybook shows the name they registered with. Pick a role and they will see the book on their phone.'],['How do I add an entry?','Open a book and tap Cash in when money comes to you, or Cash out when you pay. Type the amount, then add who, what for and a receipt if you like.'],
  ['What is a party?','A party is a customer, supplier or staff member. Add one on an entry and Daybook keeps a running balance of what they owe you or what you owe them, under Parties.'],
  ['How do I share a report?','Open Reports, pick the book and dates, then tap Download PDF or Download Excel (CSV). Send the file on WhatsApp or email.'],
  ['Where are my records kept?',WEB?'In your Daybook account, so you can sign in on another phone and see them. A copy is also kept on this phone, so it works without internet. Receipt photos stay on this phone only.':'On this phone. If you use Daybook inside your Claude account, a copy is also kept in your account. Receipt photos stay on this phone only.'],
@@ -1302,7 +1312,7 @@ function vSettings(){
    ${srow('about',I.info,'About Daybook','Privacy, terms, about the app')}
   </div>
   <div class="sec"><span>Do more with Daybook</span></div>
-  <div class="tiles dm${canInstall()?' t3':''}">${canInstall()?`<button class="tile" data-act="installapp">${I.phoneset}<b>Install app</b></button>`:''}<button class="tile" data-act="shareapp">${I.share}<b>Share Daybook</b></button><button class="tile" data-act="onpc">${I.pc}<b>Use on a computer</b></button></div>
+  <div class="list">${canInstall()?srow('',I.phoneset,'Install app','Put Daybook on your home screen','installapp'):''}${srow('',I.share,'Share Daybook','Invite the people you work with','shareapp')}</div>
   ${st.pin?`<div class="list"><button class="row srow" data-act="lock" style="color:var(--out)"><span class="av" style="color:var(--out)">${I.lock}</span><span class="grow"><span class="t" style="display:block">Lock Daybook</span><span class="m">Ask for your PIN before anyone opens it</span></span></button></div>`:''}
   ${WEB?`<div class="list"><button class="row srow" data-act="logout" style="color:var(--out)"><span class="av" style="color:var(--out)">${I.back}</span><span class="grow"><span class="t" style="display:block">Log out</span><span class="m">${esc((AU.user&&(AU.user.email||AU.user.phone))||'')}</span></span></button></div>`:''}
   ${trust}<p class="note">Daybook, version 6</p></main>`;
@@ -1367,7 +1377,7 @@ function vAppSet(){
   <div class="f"><label for="slg">Language</label><select id="slg"><option selected>English</option></select><div class="note" style="text-align:left;margin-top:4px">More languages are planned.</div></div>
   <div class="f"><label for="sth">Theme</label><select id="sth"><option value="system" ${st.theme==='system'?'selected':''}>Same as my phone</option><option value="light" ${st.theme==='light'?'selected':''}>Light</option><option value="dark" ${st.theme==='dark'?'selected':''}>Dark</option></select></div>
   <div class="card"><h3>PIN lock</h3><p>${st.pin?'Daybook asks for your 4 to 6 digit PIN each time it opens on this device.':'Ask for a PIN each time Daybook opens on this device, so other people using your phone cannot see your books.'}</p>
-   <div class="btns">${HASPIN?(st.pin?`<button class="btn" data-act="pinset">Change PIN</button><button class="btn danger" data-act="pinoff">Turn off</button>`:`<button class="btn pri" data-act="pinset">Set a PIN</button>`):'<span class="m">This browser cannot keep a PIN safely.</span>'}</div></div>
+   <div class="btns">${HASPIN?(st.pin?`<button class="btn" data-act="pinset">Change PIN</button><button class="btn danger" data-act="pinoff">Turn off</button>`:`<button class="btn pri" data-act="pinset">Set a PIN</button>`):'<span class="m">This phone cannot keep a PIN safely.</span>'}</div></div>
   <div class="card"><h3>Keeping your records safe</h3><p>${esc(cs)}</p><p>Download a backup file now and then, and keep it somewhere safe. You can restore it on any phone.</p><div class="btns"><button class="btn" data-act="backup">Download backup</button><label class="btn filebtn">Restore backup<input type="file" id="restore" accept=".json,application/json"></label></div><div id="bkmsg" class="note" role="status"></div></div>
   <div class="card"><h3>Start over</h3><p>Delete every book, entry, party, person and file on this device, and set Daybook up again.</p><div class="btns"><button class="btn danger" data-act="wipe">Delete all data</button></div></div>
   </main>`;
@@ -1383,7 +1393,7 @@ function vAbout(){
   </main>`;
   dock.innerHTML='';
 }
-function shareApp(){if(WEB){const u=location.origin+location.pathname;sheet(`<h2><span class="grow">Share Daybook</span>${xBtn()}</h2><p class="m" style="margin-top:-4px">Send this link to the people you work with. They open it and sign up with their email.</p><div class="f"><input id="shlink" readonly value="${esc(u)}" aria-label="Daybook link"></div><p class="note">Then add them to a book by their email or number, with the role you choose.</p><div class="btns"><button class="btn" data-act="close">Close</button><button class="btn pri" id="shgo">${navigator.share?'Share link':'Copy link'}</button></div>`);$('#shgo').onclick=async()=>{try{if(navigator.share)await navigator.share({title:'Daybook',url:u});else{await navigator.clipboard.writeText(u);toast('Link copied')}}catch(e){}};return}sheet(`<h2><span class="grow">Share Daybook</span>${xBtn()}</h2><p class="m" style="margin-top:-4px">Daybook lives in your Claude account. To let someone use it:</p><ol class="steps"><li>Open Daybook on claude.ai.</li><li>Tap <b>Share</b> and add the person, or copy the link.</li><li>Send them the link. They sign in to Claude, open it and tap <b>Register</b>.</li></ol><p class="note">Then add them to a book by their email or number, with the role you choose.</p><div class="btns"><button class="btn pri" data-act="close">Got it</button></div>`)}
+function shareApp(){if(WEB){const u=location.origin+location.pathname;sheet(`<h2><span class="grow">Share Daybook</span>${xBtn()}</h2><p class="m" style="margin-top:-4px">Send Daybook to the people you work with on WhatsApp or text. They open it on their phone, install it and sign up with their email.</p><p class="note">Then add them to a book by their email or number, with the role you choose.</p><div class="btns"><button class="btn" data-act="close">Close</button><button class="btn pri" id="shgo">${navigator.share?'Share':'Copy'}</button></div>`);$('#shgo').onclick=async()=>{try{if(navigator.share)await navigator.share({title:'Daybook',text:'Keep your money records with me on Daybook',url:u});else{await navigator.clipboard.writeText(u);toast('Copied. Paste it in WhatsApp or a text')}}catch(e){}};return}sheet(`<h2><span class="grow">Share Daybook</span>${xBtn()}</h2><p class="m" style="margin-top:-4px">Daybook lives in your Claude account. To let someone use it:</p><ol class="steps"><li>Open Daybook on claude.ai.</li><li>Tap <b>Share</b> and add the person, or copy the link.</li><li>Send them the link. They sign in to Claude, open it and tap <b>Register</b>.</li></ol><p class="note">Then add them to a book by their email or number, with the role you choose.</p><div class="btns"><button class="btn pri" data-act="close">Got it</button></div>`)}
 function isStandalone(){return matchMedia('(display-mode: standalone)').matches||navigator.standalone===true}
 function canInstall(){return WEB&&!isStandalone()&&!(window.DBI&&DBI.installed)}
 function installApp(){if(window.DBI&&DBI.evt)instGo();else instDialog(false)}
@@ -1398,13 +1408,12 @@ function instGo(){const p=window.DBI&&DBI.evt;close();if(!p)return;DBI.evt=null;
 function instLater(){try{localStorage.setItem(INST_KEY,String(Date.now()))}catch(e){}close()}
 function autoInstall(){if(!canInstall())return;let last=0;try{last=+localStorage.getItem(INST_KEY)||0}catch(e){}if(Date.now()-last<INST_WAIT)return;
  const t0=Date.now();const tick=()=>{if(!canInstall())return;
-  const ready=!!(window.DBI&&DBI.evt)||isIOS()||(isAndroid()&&Date.now()-t0>8000);
+  const ready=!!(window.DBI&&DBI.evt)||isIOS()||(isAndroid()&&Date.now()-t0>4000);
   const free=!layer.innerHTML&&!HW&&!locked()&&!document.querySelector('.splash');
   if(ready&&free){try{localStorage.setItem(INST_KEY,String(Date.now()))}catch(e){}instDialog(true);return}
   if(Date.now()-t0<60000)setTimeout(tick,1000)};
  setTimeout(tick,RM()?600:2600)}
-addEventListener('dbichange',()=>{try{renderIfSettings()}catch(e){}});
-function onPC(){if(WEB){sheet(`<h2><span class="grow">Use on a computer</span>${xBtn()}</h2><p class="m" style="margin-top:-4px">Open this same website in any browser on your computer and log in with ${esc((AU.user&&AU.user.email)||'the same email')}. Your books follow you. Receipt photos stay on the phone where you added them.</p><div class="btns"><button class="btn pri" data-act="close">Got it</button></div>`);return}sheet(`<h2><span class="grow">Use on a computer</span>${xBtn()}</h2><p class="m" style="margin-top:-4px">Open claude.ai in any browser on your computer, sign in with the same account, and open Daybook. Your books follow you when they are backed up to your Claude account. Receipt photos stay on the phone where you added them.</p><div class="btns"><button class="btn pri" data-act="close">Got it</button></div>`)}
+addEventListener('dbichange',()=>{try{if(DBI.evt&&layer.querySelector('.inst:not(.pay)'))instDialog(true);else if(DBI.installed&&layer.querySelector('.inst:not(.pay)'))close();renderIfSettings()}catch(e){}});
 /* ----- PIN lock ----- */
 const HASPIN=!!(window.crypto&&crypto.subtle&&window.TextEncoder);
 let UNLOCKED=false;
@@ -1858,13 +1867,13 @@ const ACT={back,close,
   newbook:()=>bookForm(),sample:loadSample,
   cashin:()=>entryForm('in'),cashout:()=>entryForm('out'),
   addmember:()=>{const bid=V.n==='book'||V.n==='bookset'?V.id:'';close();memberFlow(bid)},
-  newmember:()=>memberFlow(''),bpmissing:bpMissing,shareapp:shareApp,onpc:onPC,installapp:installApp,instgo:instGo,instlater:instLater,paysub:()=>paySheet('sub'),paymanage:payManage,pinset:pinSheet,
+  newmember:()=>memberFlow(''),bpmissing:bpMissing,shareapp:shareApp,installapp:installApp,instgo:instGo,instlater:instLater,paysub:()=>paySheet('sub'),paymanage:payManage,pinset:pinSheet,
   rmlogo:()=>{const id=S.settings.logo;S.settings.logo='';commit();toast('Logo removed',()=>{S.settings.logo=id;commit()})},
   lock:()=>{UNLOCKED=false;close();render()},
   pinoff:()=>confirmBox('Turn off the PIN lock on this device?','Turn off',()=>{S.settings.pin='';S.settings.pinSalt='';commit();toast('PIN lock is off')},false),
   pinforgot:()=>sheet(`<h2><span class="grow">Forgot your PIN?</span>${xBtn()}</h2><p class="m" style="margin-top:-4px">Daybook cannot show or reset your PIN. The way back in is to delete the data on this device, set Daybook up again and restore your latest backup file.</p><div class="btns"><button class="btn" data-act="close">Try again</button><button class="btn danger" id="pfw">Delete data on this device</button></div>`)||$('#pfw').addEventListener('click',()=>confirmBox('Delete every book, entry and file on this device? Restore your backup file afterwards.','Delete everything',async()=>{for(const e of S.entries)for(const id of e.files||[])await imgDel(id);S=blank();UNLOCKED=false;OB.k='';stack.length=0;V={n:'home'};applyTheme();commit();toast('All data deleted')})),register:()=>regSheet(),shin:()=>shEntryForm('in'),shout:()=>shEntryForm('out'),shcsv:shCSV,
   bookset:()=>go('bookset',V.id),renamebook:()=>bookForm(book(V.id)),roles:rolesInfo,profile:profileSheet,
-  bookreport:()=>{const id=V.id;close();R.book=id;if(V.n==='book'){R.r=F.r;R.from=F.from;R.to=F.to}else R.r='all';stack.length=0;V={n:'report'};render();scrollTo(0,0)},
+  bookreport:()=>{const id=V.id;close();R.book=id;if(V.n==='book'){R.r=F.r;R.from=F.from;R.to=F.to}else R.r='all';stack.length=0;V={n:'report'};render();toTop()},
   delbook:()=>{const b=book(V.id);const n=S.entries.filter(e=>e.bookId===b.id).length;confirmBox(`Delete ${b.name} and its ${n} ${n===1?'entry':'entries'}?`,'Delete book',()=>{const es=S.entries.filter(e=>e.bookId===b.id);S.books=S.books.filter(z=>z!==b);S.entries=S.entries.filter(e=>e.bookId!==b.id);V={n:'home'};stack.length=0;commit();toast('Book deleted',()=>{S.books.push(b);S.entries.push(...es);commit()})})},
   newparty:()=>partyForm(),editparty:()=>partyForm(party(V.id)),
   csv:()=>{const D=reportData();saveFile(slug(D.title)+'-report-'+today()+'.csv',makeCSV(D),'#dlmsg')},
@@ -1946,7 +1955,7 @@ splash();autoInstall();
   applyTheme();
   if(WEB){webBoot();return}
   render();
-  if(storeMode==='memory')toast('This browser is not keeping data. Download a backup before you close it.');
+  if(storeMode==='memory')toast('Daybook cannot save on this phone right now. Download a backup before you close it.');
   cloudInit();
 })();
 }
