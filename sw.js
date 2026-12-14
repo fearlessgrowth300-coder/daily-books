@@ -1,7 +1,7 @@
 // Daybook service worker: keeps the app's own files so it opens offline.
 // It only handles files from this website. Supabase and other outside
 // addresses are never cached, so your books always come fresh from Supabase.
-const CACHE = 'daybook-v16';
+const CACHE = 'daybook-v17';
 const SHELL = [
   './',
   'config.js',

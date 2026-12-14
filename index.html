@@ -432,7 +432,27 @@ const fd=s=>{const d=pd(s);return d.getDate()+' '+MON[d.getMonth()]+' '+d.getFul
 const ft=t=>{if(!t)return'';let [h,m]=t.split(':').map(Number);const a=h<12?'AM':'PM';h=h%12||12;return h+':'+p2(m)+' '+a};
 const fts=ts=>{const d=new Date(ts);return fd(ds(d))+', '+ft(p2(d.getHours())+':'+p2(d.getMinutes()))};
 const ago=ts=>{const s=(Date.now()-ts)/1000;if(s<60)return'just now';if(s<3600)return Math.floor(s/60)+' min ago';if(s<86400)return Math.floor(s/3600)+' h ago';if(s<172800)return'yesterday';return fd(ds(new Date(ts)))};
-const CUR=[{c:'NGN',s:'₦',n:'Nigerian naira'},{c:'GHS',s:'GH₵',n:'Ghanaian cedi'},{c:'KES',s:'KSh',n:'Kenyan shilling'},{c:'ZAR',s:'R',n:'South African rand'},{c:'XOF',s:'CFA ',n:'West African CFA franc'},{c:'USD',s:'$',n:'US dollar'},{c:'GBP',s:'£',n:'British pound'},{c:'EUR',s:'€',n:'Euro'}];
+const CUR=[{c:'NGN',s:'₦',n:'Nigerian naira',w:'naira'},{c:'GHS',s:'GH₵',n:'Ghanaian cedi',w:'cedi'},{c:'KES',s:'KSh',n:'Kenyan shilling',w:'shilling'},{c:'ZAR',s:'R',n:'South African rand',w:'rand'},{c:'XOF',s:'CFA ',n:'West African CFA franc',w:'franc'},{c:'XAF',s:'FCFA ',n:'Central African CFA franc',w:'franc'},
+ {c:'EGP',s:'E£',n:'Egyptian pound',w:'pound'},{c:'MAD',s:'DH ',n:'Moroccan dirham',w:'dirham'},{c:'UGX',s:'USh',n:'Ugandan shilling',w:'shilling'},{c:'TZS',s:'TSh',n:'Tanzanian shilling',w:'shilling'},{c:'RWF',s:'FRw ',n:'Rwandan franc',w:'franc'},{c:'ETB',s:'Br ',n:'Ethiopian birr',w:'birr'},{c:'ZMW',s:'K',n:'Zambian kwacha',w:'kwacha'},
+ {c:'USD',s:'$',n:'US dollar',w:'dollar'},{c:'CAD',s:'C$',n:'Canadian dollar',w:'dollar'},{c:'MXN',s:'MX$',n:'Mexican peso',w:'peso'},{c:'BRL',s:'R$',n:'Brazilian real',w:'real'},{c:'JMD',s:'J$',n:'Jamaican dollar',w:'dollar'},
+ {c:'GBP',s:'£',n:'British pound',w:'pound'},{c:'EUR',s:'€',n:'Euro',w:'euro'},{c:'CHF',s:'CHF ',n:'Swiss franc',w:'franc'},
+ {c:'INR',s:'₹',n:'Indian rupee',w:'rupee'},{c:'PKR',s:'Rs ',n:'Pakistani rupee',w:'rupee'},{c:'BDT',s:'৳',n:'Bangladeshi taka',w:'taka'},{c:'PHP',s:'₱',n:'Philippine peso',w:'peso'},{c:'AED',s:'AED ',n:'UAE dirham',w:'dirham'},{c:'SAR',s:'SAR ',n:'Saudi riyal',w:'riyal'},{c:'CNY',s:'¥',n:'Chinese yuan',w:'yuan'},{c:'JPY',s:'¥',n:'Japanese yen',w:'yen'},
+ {c:'AUD',s:'A$',n:'Australian dollar',w:'dollar'},{c:'NZD',s:'NZ$',n:'New Zealand dollar',w:'dollar'}];
+/* Where is this phone? Read from its time zone and language settings only (no location permission), to pick a starting currency and phone code. */
+const CTRY={NG:['NGN','234',1],GH:['GHS','233',1],KE:['KES','254',1],ZA:['ZAR','27',1],CI:['XOF','225',0],SN:['XOF','221',0],ML:['XOF','223',0],BF:['XOF','226',0],TG:['XOF','228',0],BJ:['XOF','229',0],NE:['XOF','227',0],
+ CM:['XAF','237',0],GA:['XAF','241',0],CG:['XAF','242',0],TD:['XAF','235',0],CF:['XAF','236',0],GQ:['XAF','240',0],EG:['EGP','20',1],MA:['MAD','212',1],UG:['UGX','256',1],TZ:['TZS','255',1],RW:['RWF','250',1],ET:['ETB','251',1],ZM:['ZMW','260',1],
+ US:['USD','1',0],CA:['CAD','1',0],MX:['MXN','52',0],BR:['BRL','55',0],JM:['JMD','1',0],GB:['GBP','44',1],IE:['EUR','353',1],FR:['EUR','33',1],DE:['EUR','49',1],NL:['EUR','31',1],BE:['EUR','32',1],ES:['EUR','34',0],IT:['EUR','39',0],PT:['EUR','351',0],
+ AT:['EUR','43',1],FI:['EUR','358',1],GR:['EUR','30',0],LU:['EUR','352',0],SK:['EUR','421',1],SI:['EUR','386',1],EE:['EUR','372',0],LV:['EUR','371',0],LT:['EUR','370',1],HR:['EUR','385',1],MT:['EUR','356',0],CY:['EUR','357',0],CH:['CHF','41',1],
+ IN:['INR','91',1],PK:['PKR','92',1],BD:['BDT','880',1],PH:['PHP','63',1],AE:['AED','971',1],SA:['SAR','966',1],CN:['CNY','86',1],JP:['JPY','81',1],AU:['AUD','61',1],NZ:['NZD','64',1]};
+const TZC={'Africa/Lagos':'NG','Africa/Accra':'GH','Africa/Nairobi':'KE','Africa/Johannesburg':'ZA','Africa/Abidjan':'CI','Africa/Dakar':'SN','Africa/Bamako':'ML','Africa/Ouagadougou':'BF','Africa/Lome':'TG','Africa/Porto-Novo':'BJ','Africa/Niamey':'NE',
+ 'Africa/Douala':'CM','Africa/Libreville':'GA','Africa/Brazzaville':'CG','Africa/Ndjamena':'TD','Africa/Bangui':'CF','Africa/Malabo':'GQ','Africa/Cairo':'EG','Africa/Casablanca':'MA','Africa/Kampala':'UG','Africa/Dar_es_Salaam':'TZ','Africa/Kigali':'RW','Africa/Addis_Ababa':'ET','Africa/Lusaka':'ZM',
+ 'America/Toronto':'CA','America/Vancouver':'CA','America/Edmonton':'CA','America/Winnipeg':'CA','America/Halifax':'CA','America/St_Johns':'CA','America/Regina':'CA','America/Montreal':'CA','America/Mexico_City':'MX','America/Monterrey':'MX','America/Tijuana':'MX','America/Cancun':'MX','America/Sao_Paulo':'BR','America/Jamaica':'JM',
+ 'Europe/London':'GB','Europe/Dublin':'IE','Europe/Paris':'FR','Europe/Berlin':'DE','Europe/Amsterdam':'NL','Europe/Brussels':'BE','Europe/Madrid':'ES','Europe/Rome':'IT','Europe/Lisbon':'PT','Europe/Vienna':'AT','Europe/Helsinki':'FI','Europe/Athens':'GR','Europe/Luxembourg':'LU','Europe/Bratislava':'SK','Europe/Ljubljana':'SI','Europe/Tallinn':'EE','Europe/Riga':'LV','Europe/Vilnius':'LT','Europe/Zagreb':'HR','Europe/Malta':'MT','Asia/Nicosia':'CY','Europe/Zurich':'CH',
+ 'Asia/Kolkata':'IN','Asia/Calcutta':'IN','Asia/Karachi':'PK','Asia/Dhaka':'BD','Asia/Manila':'PH','Asia/Dubai':'AE','Asia/Riyadh':'SA','Asia/Shanghai':'CN','Asia/Tokyo':'JP','Pacific/Auckland':'NZ'};
+const DEV=(()=>{let tz='',langs=[];try{tz=Intl.DateTimeFormat().resolvedOptions().timeZone||''}catch(e){}try{langs=(navigator.languages&&navigator.languages.length?navigator.languages:[navigator.language||'']).map(String)}catch(e){}
+  const reg=langs.map(l=>(l.split(/[-_]/)[1]||'').toUpperCase()).filter(r=>CTRY[r]);
+  let c=TZC[tz]||(/^Australia\//.test(tz)?'AU':/^America\//.test(tz)?(reg.find(r=>['CA','MX','BR','JM'].includes(r))||'US'):/^US\//.test(tz)?'US':'')||reg[0]||'US';
+  return{c,cur:CTRY[c][0],dial:CTRY[c][1],trunk:!!CTRY[c][2],lang:langs[0]||'en'}})();
 const MODES=['Cash','Transfer','POS','Card','USSD','Cheque'];
 const MODE_SUG=['Bank','Online','Mobile money','Debit card','Credit card','Other'];
 const CATS=['Sales','Services','Loan received','Owner capital','Stock purchase','Rent','Salary','Transport','Utilities','Food','Repairs','Other'];
@@ -446,7 +466,7 @@ const TEAMS=['Just me','2 to 5 people','6 to 15 people','More than 15'];
 const GOALS=['Track expenses','Track profit and loss','Track money people owe me','Get paid on time','Manage staff spending','Save more','See all my businesses in one place','Nothing specific yet'];
 const BOOK_SUG=()=>[MONL[new Date().getMonth()]+' expenses','Shop sales','Personal expenses','Project book','Staff salary','Customer credit'];
 const FIELDS=[['party','Party','Customer, supplier or staff on each entry'],['cat','Category','Group entries, for example Sales or Rent'],['mode','Payment mode','Cash, Transfer, POS and others'],['files','Attachments','Receipt photos and PDFs']];
-const blank=()=>({books:[],entries:[],parties:[],team:[],log:[],items:[],settings:{cur:'NGN',biz:'',cats:CATS.slice(),modes:MODES.slice(),name:'',use:'',teamSize:'',goals:[],onboarded:false,theme:'system',tips:true,bp:{},logo:'',mobile:'',email:'',pin:'',pinSalt:''},pub:{},updatedAt:0});
+const blank=()=>({books:[],entries:[],parties:[],team:[],log:[],items:[],settings:{cur:DEV.cur,curPicked:false,biz:'',cats:CATS.slice(),modes:MODES.slice(),name:'',use:'',teamSize:'',goals:[],onboarded:false,theme:'system',tips:true,bp:{},logo:'',mobile:'',email:'',pin:'',pinSalt:''},pub:{},updatedAt:0});
 let S=blank();
 function norm(d){
   const had=d.settings&&typeof d.settings==='object'&&'onboarded' in d.settings;
@@ -457,6 +477,7 @@ function norm(d){
   if(!Array.isArray(st.goals))st.goals=[];
   if(!st.bp||typeof st.bp!=='object')st.bp={};if(!st.bp.size&&st.teamSize)st.bp.size=st.teamSize;
   if(!had)st.onboarded=d.books.length>0;
+  if(!st.onboarded&&!st.curPicked&&!d.books.length)st.cur=DEV.cur; // new here: start with the currency of where the phone is
   if(!d.pub||typeof d.pub!=='object')d.pub={};
   d.team=Array.isArray(d.team)?d.team:[];d.log=Array.isArray(d.log)?d.log:[];d.items=Array.isArray(d.items)?d.items.filter(i=>i&&i.id&&i.name):[];
   d.books.forEach(b=>{b.members=Array.isArray(b.members)?b.members.filter(m=>d.team.some(t=>t.id===m.tid)):[];b.fields=Object.assign({party:true,cat:true,mode:true,files:true},b.fields||{});b.custom=Array.isArray(b.custom)?b.custom:[];if(!b.access)b.access=b.members.length?'team':'me'});
@@ -692,7 +713,7 @@ async function paySubOf(uid){if(!payOn()||!uid)return null;try{const {data,error
 async function webIn(u){
   AU.user=u;AU.k='loading';render();
   if(S.acct&&S.acct!==u.id){await localWipe()}
-  S.acct=u.id;if(!S.settings.email&&u.email)S.settings.email=u.email;if(!S.settings.mobile&&u.phone)S.settings.mobile=u.phone.replace(/^234/,'0');
+  S.acct=u.id;if(!S.settings.email&&u.email)S.settings.email=u.email;if(!S.settings.mobile&&u.phone)S.settings.mobile=normPhone(u.phone);
   webShim();await cloudInit();
   if(CL.state!=='on'&&!S.settings.onboarded){AU.k='offline';render();return}
   AU.ready=true;if(!S.settings.onboarded)OB.k='name';persist();render();webAcctSync();payInit();
@@ -709,7 +730,11 @@ async function shLinkWeb(){
   for(const t of S.team.slice(0,40)){if(t.uid||(!t.email&&!t.phone))continue;const f=await lookupAcct(t.email,t.phone);if(f&&f!=='error'&&!S.team.some(z=>z.uid===f.id)){t.uid=f.id;n.push(t.name)}}
   if(n.length){commit();toast(n.join(', ')+(n.length===1?' has':' have')+' signed up and can now open their books')}
 }
-function e164(s){let d=String(s||'').replace(/\D/g,'');if(!d)return'';if(d.startsWith('0')&&d.length===11)d='234'+d.slice(1);else if(d.length===10&&!d.startsWith('0'))d='234'+d;return'+'+d}
+function e164(s){let d=String(s||'').replace(/\D/g,'');if(!d)return'';
+  if(DEV.dial==='234'){if(d.startsWith('0')&&d.length===11)d='234'+d.slice(1);else if(d.length===10&&!d.startsWith('0'))d='234'+d;return'+'+d}
+  if(String(s).trim().startsWith('+')||(d.startsWith(DEV.dial)&&d.length>DEV.dial.length+8))return'+'+d;
+  if(DEV.trunk&&d.startsWith('0'))return'+'+DEV.dial+d.slice(1);
+  if(d.length<=10)return'+'+DEV.dial+d;return'+'+d}
 async function webSend(){
   if(AU.busy)return;const er=$('#auerr');const bad=m=>{if(er){er.textContent=m;er.hidden=false}};
   let opt;
@@ -745,8 +770,8 @@ function vAuth(){
   else if(k==='offline'){h=`<div class="onb au"><div class="fill cen"><div class="mark">${LOGO}</div><h1>You're offline</h1><p class="lead">Daybook needs the internet once to get your books. Check your connection, then try again.</p></div><div class="foot"><button class="btn pri" data-act="auretry">Try again</button><button class="btn" data-act="aulogout">Use another account</button></div></div>`}
   else if(k==='verified'){h=`<div class="onb au"><div class="fill cen"><div class="okc big">${I.check}</div><h1>Code accepted</h1><p class="lead">Setting up your account…</p></div></div>`}
   else if(k==='welcome'){
-    h=`<div class="onb au wel"><div class="brand"><i>${LOGO}</i>Daybook</div><h1>Every naira,<span>in one clear book.</span></h1><p class="lead">Record money in and money out, see your balance at a glance, and keep books with your team.</p>
-      <div class="art">${WEL_ART}</div>
+    h=`<div class="onb au wel"><div class="brand"><i>${LOGO}</i>Daybook</div><h1>Every ${esc(cur().w||'coin')},<span>in one clear book.</span></h1><p class="lead">Record money in and money out, see your balance at a glance, and keep books with your team.</p>
+      <div class="art">${welArt()}</div>
       <div class="foot"><button class="btn go" data-act="austart">Get started</button><button class="btn ghost" data-act="austart">I already have an account</button></div></div>`}
   else if(k==='start'){
     h=`<div class="onb au"><div class="fill"><div class="mark au-mark">${LOGO}</div><h1>Log in or create an account</h1><p class="lead">Use your email or mobile number. We'll send you a 6-digit code, no password needed.</p>
@@ -854,7 +879,9 @@ function renderIfSettings(){if(V.n==='settings'||V.n==='appset')render()}
    members/<id>/outbox/<opId>    entries that person adds or changes, waiting for the owner's Daybook to take them in */
 const SH={db:null,user:null,me:null,ready:false,owner:false,acct:null,acctState:'off',docs:{},booksState:'off',out:[],accts:{},subs:{},timer:0,busy:false,again:false,done:new Set()};
 const normEmail=s=>String(s||'').trim().toLowerCase();
-function normPhone(s){let d=String(s||'').replace(/\D/g,'');if(!d)return'';if(d.startsWith('234')&&d.length===13)d='0'+d.slice(3);else if(d.length===10&&!d.startsWith('0'))d='0'+d;return d}
+function normPhone(s){let d=String(s||'').replace(/\D/g,'');if(!d)return'';
+  if(DEV.dial==='234'){if(d.startsWith('234')&&d.length===13)d='0'+d.slice(3);else if(d.length===10&&!d.startsWith('0'))d='0'+d;return d}
+  const D=DEV.dial;if(d.startsWith(D)&&d.length>D.length+8)d=d.slice(D.length);if(DEV.trunk&&!d.startsWith('0')&&d.length>=9&&d.length<=10)d='0'+d;return d}
 const okEmail=s=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
 function hsh(s){let h=5381;for(let i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))|0;return s.length+':'+(h>>>0).toString(36)}
 const isMember=()=>SH.ready&&!SH.owner;
@@ -1141,7 +1168,7 @@ function vOnb(){
   const st=S.settings;dock.innerHTML='';const k=OB.k||'intro';let h='';
   if(k==='intro'){
     h=`<div class="onb"><div class="fill" style="display:flex;flex-direction:column;justify-content:center">
-      <div class="mark">${LOGO}</div><h1>Daybook</h1><p class="lead">Your money record book. Write down every naira that comes in and goes out, see your balance, and share clean reports.</p>
+      <div class="mark">${LOGO}</div><h1>Daybook</h1><p class="lead">Your money record book. Write down every ${esc(cur().w||'coin')} that comes in and goes out, see your balance, and share clean reports.</p>
       <ul class="checks"><li>${I.check}<span>Everything is saved on this phone</span></li><li>${I.check}<span>No sign-up, no password</span></li><li>${I.check}<span>Works without internet</span></li></ul></div>
       <div class="foot"><button class="btn pri" data-act="obstart">Get started</button><label class="btn filebtn" style="justify-content:center">Restore from a backup file<input type="file" id="restore" accept=".json,application/json"></label><div id="bkmsg" class="note" role="status" style="text-align:center"></div></div></div>`;
   }else if(k==='setup'){
@@ -1197,7 +1224,7 @@ function vHome(){
   const add=`<div class="addbook"><div class="hd"><span class="grow"><b>Add a new book</b><span>Tap a name to start one quickly</span></span><button class="pbtn" data-act="newbook" aria-label="New book">${I.plus}</button></div><div class="chips mini">${BOOK_SUG().map(s=>`<button class="chip" data-bsugh="${esc(s)}">${esc(s)}</button>`).join('')}</div></div>`;
   let body;
   if(!S.books.length){
-    body=(isMember()?acctCard()+sharedHome():tips+sharedHome())+`<div class="empty"><b>${isMember()?'Or keep your own book':'Start your first book'}</b>Keep one book for each shop, customer, site or project, and record every naira that comes in or goes out.<div class="btns" style="margin-top:18px;justify-content:center"><button class="btn pri" data-act="newbook">Create a book</button><button class="btn" data-act="sample">Try with sample data</button></div></div>`;
+    body=(isMember()?acctCard()+sharedHome():tips+sharedHome())+`<div class="empty"><b>${isMember()?'Or keep your own book':'Start your first book'}</b>Keep one book for each shop, customer, site or project, and record every ${esc(cur().w||'coin')} that comes in or goes out.<div class="btns" style="margin-top:18px;justify-content:center"><button class="btn pri" data-act="newbook">Create a book</button><button class="btn" data-act="sample">Try with sample data</button></div></div>`;
   }else{
     body=tips+(isMember()?acctCard():'')+daySummary()+stockRow()+sharedHome()+add+`<div class="sec"><span>Your books</span><select class="chip" id="bs" aria-label="Sort books" style="min-height:34px;font-size:13px"><option value="recent" ${HS.s==='recent'?'selected':''}>Last updated</option><option value="name" ${HS.s==='name'?'selected':''}>Name A to Z</option><option value="high" ${HS.s==='high'?'selected':''}>Highest balance</option><option value="low" ${HS.s==='low'?'selected':''}>Lowest balance</option></select></div>
     ${S.books.length>3?`<div class="search" style="margin-bottom:6px">${I.srch}<input id="bq" type="search" placeholder="Search books" value="${esc(HS.q)}" aria-label="Search books"></div>`:''}
@@ -1659,12 +1686,12 @@ async function receiptSheet(e){
   $('#rcimg').onclick=()=>go('png');$('#rcpdf').onclick=()=>go('pdf')}
 
 /* ---------- opening logo and how-it-works walkthrough ---------- */
-const WEL_ART=`<svg viewBox="0 0 320 250" fill="none" aria-hidden="true"><defs><radialGradient id="wg" cx="50%" cy="45%" r="55%"><stop offset="0" stop-color="#2aa39b" stop-opacity=".55"/><stop offset="1" stop-color="#2aa39b" stop-opacity="0"/></radialGradient><linearGradient id="wc" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4cf73"/><stop offset="1" stop-color="#cf922d"/></linearGradient><linearGradient id="wb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#14868c"/><stop offset="1" stop-color="#0a5257"/></linearGradient></defs>
+function welArt(){const sy=cur().s.trim();return`<svg viewBox="0 0 320 250" fill="none" aria-hidden="true"><defs><radialGradient id="wg" cx="50%" cy="45%" r="55%"><stop offset="0" stop-color="#2aa39b" stop-opacity=".55"/><stop offset="1" stop-color="#2aa39b" stop-opacity="0"/></radialGradient><linearGradient id="wc" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4cf73"/><stop offset="1" stop-color="#cf922d"/></linearGradient><linearGradient id="wb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#14868c"/><stop offset="1" stop-color="#0a5257"/></linearGradient></defs>
 <circle cx="160" cy="118" r="106" fill="url(#wg)"/><ellipse cx="160" cy="226" rx="138" ry="20" fill="#fff" fill-opacity=".07"/><ellipse cx="160" cy="220" rx="98" ry="13" fill="#fff" fill-opacity=".09"/>
 <g transform="rotate(-7 160 120)"><rect x="62" y="38" width="196" height="160" rx="16" fill="url(#wb)"/><rect x="74" y="48" width="172" height="140" rx="10" fill="#f1f9f7"/><rect x="74" y="48" width="16" height="140" fill="#dcefeb"/>
 <path d="M102 70h70M102 84h48" stroke="#b9d6d1" stroke-width="6" stroke-linecap="round"/><path d="M104 162V146M126 162V136M148 162V142M170 162V124" stroke="#9fd3c8" stroke-width="10" stroke-linecap="round"/>
 <path d="M102 132l28-18 24 10 32-28 32-14" stroke="#0b5d63" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="218" cy="82" r="8" fill="#0b5d63"/><circle cx="218" cy="82" r="3" fill="#fff"/></g>
-<circle cx="222" cy="200" r="24" fill="#b67f25"/><circle cx="250" cy="178" r="36" fill="url(#wc)"/><circle cx="250" cy="178" r="27" stroke="#fff3c9" stroke-opacity=".7" stroke-width="3"/><text x="250" y="191" text-anchor="middle" font-family="Inter,system-ui,sans-serif" font-size="36" font-weight="700" fill="#7a4f0c">₦</text></svg>`;
+<circle cx="222" cy="200" r="24" fill="#b67f25"/><circle cx="250" cy="178" r="36" fill="url(#wc)"/><circle cx="250" cy="178" r="27" stroke="#fff3c9" stroke-opacity=".7" stroke-width="3"/><text x="250" y="191" text-anchor="middle" font-family="Inter,system-ui,sans-serif" font-size="${sy.length>2?20:sy.length>1?27:36}" font-weight="700" fill="#7a4f0c">${esc(sy)}</text></svg>`}
 const LOGO=`<svg class="lg" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="l1" pathLength="1" d="M13 13a7 7 0 0 1 7-7h31v45H20a7 7 0 0 0-7 7z"/><path class="l1" pathLength="1" d="M13 13v45"/><path class="l2" pathLength="1" d="M22 40l7-7 6 5 9-11"/><circle class="l3" cx="45" cy="26" r="3.8" fill="currentColor" stroke="none"/></svg>`;
 const RM=()=>!!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);
 function splash(){
@@ -1879,7 +1906,7 @@ async function savePdfFile(u,name){try{const r=await fetch(u);const bl=await r.b
 function readURL(f){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(f)})}
 function shrink(file){return new Promise((res,rej)=>{const u=URL.createObjectURL(file);const im=new Image();im.onload=()=>{const k=Math.min(1,1200/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);res(c.toDataURL('image/jpeg',.72))};im.onerror=()=>{URL.revokeObjectURL(u);rej()};im.src=u})}
 function mic(btn){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR)return;
-  try{const r=new SR();r.lang='en-NG';r.interimResults=false;r.maxAlternatives=1;
+  try{const r=new SR();r.lang=DEV.lang||'en-NG';r.interimResults=false;r.maxAlternatives=1;
     r.onresult=ev=>{const t=ev.results[0][0].transcript;const i=$('#er');if(i)i.value=(i.value?i.value+' ':'')+t};
     r.onerror=()=>toast('Voice typing is not available here. You can type the remark instead.');
     r.onend=()=>btn.classList.remove('on');btn.classList.add('on');r.start()}catch(e){toast('Voice typing is not available here.')}}
@@ -2166,7 +2193,7 @@ document.addEventListener('change',ev=>{
   else if(t.id==='bs'){HS.s=v;render()}
   else if(t.id==='rb'){R.book=v;render()}else if(t.id==='rr'){R.r=v;render()}
   else if(t.id==='rf'){R.from=v;render()}else if(t.id==='rt'){R.to=v;render()}
-  else if(t.id==='sc'){S.settings.cur=v;commit()}
+  else if(t.id==='sc'){S.settings.cur=v;S.settings.curPicked=true;commit()}
   else if(t.id==='sth'){S.settings.theme=v;applyTheme();commit()}
   else if(t.dataset&&t.dataset.fld){const b=book(V.id);b.fields[t.dataset.fld]=t.checked;logA(b.id,(t.checked?'turned on ':'turned off ')+FIELDS.find(f=>f[0]===t.dataset.fld)[1].toLowerCase());commit()}
   else if(t.dataset&&'logo' in t.dataset){const f=t.files[0];t.value='';setLogo(f)}
