@@ -6,3 +6,5 @@
 -- To let another account see the dashboard:
 --   insert into public.app_admins(user_id) values ('<their account id>');
 -- See the migration in the Supabase dashboard (Database > Migrations) for the full function code.
+-- Ad links (migration app_stats_ad_sources): app_events.src holds the first ?from= / utm_source(/utm_campaign) a phone arrived with.
+-- admin_sources() returns clicks, installs and sign-ups per link for today, 7 days, 30 days and all time (owner only).
