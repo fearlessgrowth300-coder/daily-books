@@ -1,0 +1,8 @@
+-- Daybook owner's dashboard (applied to the Daybook project on 15 Dec 2026 as migration app_stats_dashboard).
+-- app_events: anonymous counts only (random phone id, country, currency, phone type). No names, emails or numbers.
+-- Nobody can read or write app_events or app_admins directly (RLS on, no policies).
+-- log_event() records one open per phone per day, one install and one first home-screen open per phone.
+-- admin_stats() returns the dashboard numbers only to accounts listed in app_admins; everyone else gets "not allowed".
+-- To let another account see the dashboard:
+--   insert into public.app_admins(user_id) values ('<their account id>');
+-- See the migration in the Supabase dashboard (Database > Migrations) for the full function code.

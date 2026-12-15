@@ -129,6 +129,10 @@ nav.tabs button[aria-current=page]{color:var(--acc);background:var(--tint)}
 .f input:focus,.f select:focus,.f textarea:focus{border-color:var(--acc);outline:none;box-shadow:0 0 0 3px var(--tint)}
 .f .amtin{font:700 26px/1.2 "Libre Caslon Text",Georgia,serif;min-height:58px}
 .pret{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,.18)}.pret b{font-size:18px;font-weight:700}.pret+.sub{margin-top:8px}
+.adg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:6px 0 12px}.adt{border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:var(--bg)}.adt span{display:block;font-size:13px;color:var(--mute)}.adt b{display:block;font:700 22px/1.25 "Libre Caslon Text",Georgia,serif;margin-top:4px;overflow-wrap:anywhere}.adt small{display:block;font-size:12px;color:var(--mute);margin-top:2px}
+.adch{width:100%;height:auto;display:block;margin-top:6px}.adch .ado,.adkey i.ado{fill:var(--brand);background:var(--brand)}.adch .ado,.adkey i.ado{opacity:.4}.adrg{gap:6px}.adrg .chip{padding:6px 12px;font-size:13px;min-height:36px}.adch .adi{stroke:#c8922f}.adch .ads{stroke:var(--in)}.adkey i.adi{background:#c8922f}.adkey i.ads{background:var(--in)}.adax{stroke:var(--line)}.adtx{font:11px Inter,system-ui,sans-serif;fill:var(--mute)}
+.adkey{display:flex;gap:14px;flex-wrap:wrap;margin-top:8px;font-size:12px;color:var(--mute)}.adkey i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.adr{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line)}.card h3+.adr{border-top:0}.adr b{font-weight:600}
 .g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
 .err{color:var(--out);font-size:14px;margin-top:6px}
 .photo{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
@@ -610,11 +614,71 @@ async function webBoot(){
   if(!cfgOk()){AU.k='config';render();return}
   if(!window.supabase||!supabase.createClient){AU.k='noload';render();return}
   AU.sb=supabase.createClient(DAYBOOK.url.replace(/\/$/,''),DAYBOOK.key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
+  setTimeout(statBoot,1500);
   let ses=null,err=null;try{const r=await AU.sb.auth.getSession();ses=r.data&&r.data.session;err=r.error}catch(e){err=e}
   if(ses&&ses.user){await webIn(ses.user);return}
   const su=savedUser();
   if(su&&(!navigator.onLine||netErr(err))&&S.acct===su.id){NET.waitAuth=true;await webIn(su);return}
   AU.k='welcome';render()
+}
+/* ---------- anonymous counts for the owner's dashboard: a random phone id, country and currency only; no names, emails or numbers ---------- */
+const ST={sent:{}};
+function statId(){let a='';try{a=localStorage.getItem('daybook-anon')||'';if(!/^[A-Za-z0-9-]{8,64}$/.test(a)){a=crypto.randomUUID?crypto.randomUUID():(Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,12));localStorage.setItem('daybook-anon',a)}}catch(e){a=''}return a}
+function statPlat(){const u=navigator.userAgent||'';return/iPhone|iPad|iPod/.test(u)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)?'ios':/Android/.test(u)?'android':/Windows|Macintosh|Linux|CrOS/.test(u)?'desktop':'other'}
+const statDay=()=>new Date().toLocaleDateString('en-CA',{timeZone:'Africa/Lagos'});
+async function stat(kind){if(!WEB||!AU.sb||navigator.onLine===false||ST.sent[kind])return;const a=statId();if(!a)return;
+  const key='daybook-st-'+kind,mark=kind==='open'?statDay():'1';try{if(localStorage.getItem(key)===mark)return}catch(e){return}
+  ST.sent[kind]=1;
+  try{const {error}=await AU.sb.rpc('log_event',{p_kind:kind,p_anon:a,p_country:DEV.c,p_cur:S.settings.cur||DEV.cur,p_platform:statPlat(),p_standalone:isStandalone()});if(!error)try{localStorage.setItem(key,mark)}catch(e){}}catch(e){}
+  ST.sent[kind]=0}
+function statBoot(){stat('open');if(isStandalone())stat('standalone')}
+addEventListener('appinstalled',()=>stat('install'));
+
+/* ---------- owner's dashboard: only accounts listed on the server can load it ---------- */
+const ADM={ok:false,checked:'',data:null,err:'',busy:false,r:'d7'};
+async function admCheck(){if(!WEB||!AU.sb||!AU.user||ADM.checked===AU.user.id)return;ADM.checked=AU.user.id;ADM.ok=false;ADM.data=null;
+  try{const {data,error}=await AU.sb.rpc('is_app_admin');if(error){ADM.checked='';return}ADM.ok=data===true;if(ADM.ok&&V.n==='settings')render()}catch(e){ADM.checked=''}}
+async function admLoad(){if(ADM.busy)return;ADM.busy=true;ADM.err='';if(V.n==='admin')render();
+  try{const {data,error}=await AU.sb.rpc('admin_stats');if(error)throw error;ADM.data=data;ADM.at=Date.now()}
+  catch(e){ADM.err=String(e&&(e.code==='42501'||/not allowed/.test(e.message||''))?'This page is only for the Daybook owner.':netErr(e)?'You are offline. Connect to the internet and tap refresh.':'Daybook could not load the numbers. Tap refresh to try again.')}
+  ADM.busy=false;if(V.n==='admin')render()}
+const ADR=[['today','Today'],['d7','7 days'],['d30','30 days'],['all','All time']];
+const ngn=k=>'₦'+nf.format((k||0)/100);
+function admChart(ser){if(!ser||!ser.length)return'';const W=320,H=130,n=ser.length,bw=W/n;const mx=Math.max(1,...ser.map(x=>Math.max(x.o,x.i,x.s)));
+  const y=v=>H-Math.round(v/mx*(H-8));
+  const bars=ser.map((x,i)=>`<rect x="${(i*bw+bw*.18).toFixed(1)}" y="${y(x.o)}" width="${(bw*.64).toFixed(1)}" height="${H-y(x.o)}" rx="1.5" class="ado"/>`).join('');
+  const line=(k,c)=>`<polyline fill="none" class="${c}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" points="${ser.map((x,i)=>(i*bw+bw/2).toFixed(1)+','+y(x[k])).join(' ')}"/>`;
+  const lab=d=>new Date(d+'T12:00:00').toLocaleDateString(undefined,{day:'numeric',month:'short'});
+  return`<svg viewBox="0 0 ${W} ${H+18}" class="adch" role="img" aria-label="People who opened Daybook each day for the last 30 days"><line x1="0" y1="${H}" x2="${W}" y2="${H}" class="adax"/>${bars}${line('i','adi')}${line('s','ads')}
+   <text x="0" y="${H+14}" class="adtx">${esc(lab(ser[0].d))}</text><text x="${W}" y="${H+14}" text-anchor="end" class="adtx">${esc(lab(ser[n-1].d))}</text><text x="0" y="10" class="adtx">${mx}</text></svg>
+   <div class="adkey"><span><i class="ado"></i>Opened</span><span><i class="adi"></i>Installed</span><span><i class="ads"></i>Signed up</span></div>`}
+function vAdmin(){
+  if(!WEB||!ADM.ok){back();return}
+  if(!ADM.data&&!ADM.busy&&!ADM.err)admLoad();
+  const D=ADM.data,r=ADM.r,g=(o)=>o&&o[r]!=null?o[r]:0;
+  const right=`<button class="ib" data-act="admrefresh" aria-label="Refresh">${ADM.busy?'<span class="spin sm"></span>':'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>'}</button>`;
+  let body;
+  if(!D){body=ADM.err?`<div class="empty"><b>Can't show the numbers</b>${esc(ADM.err)}</div>`:`<div class="empty"><span class="spin"></span><b style="margin-top:10px">Loading your numbers…</b></div>`}
+  else{
+   const reg=(()=>{try{return new Intl.DisplayNames(undefined,{type:'region'})}catch(e){return null}})();
+   const tile=(l,v,m)=>`<div class="adt"><span>${l}</span><b>${esc(String(v))}</b>${m?`<small>${m}</small>`:''}</div>`;
+   const list=(arr,name)=>arr&&arr.length?arr.map(x=>`<div class="adr"><span class="grow">${esc(name(x.k))}</span><b>${x.n}</b></div>`).join(''):'<p class="m" style="margin:0">Nothing counted yet.</p>';
+   const PL={android:'Android phones',ios:'iPhones and iPads',desktop:'Computers',other:'Other'};
+   body=`<div class="chips adrg" role="group" aria-label="Time range">${ADR.map(([k,l])=>`<button class="chip" data-adr="${k}" aria-pressed="${r===k}">${l}</button>`).join('')}</div>
+   <div class="adg">${tile('Opened Daybook',g(D.visitors),'different phones')}${tile('Installed',g(D.installs),'added to a home screen')}${tile('Signed up',g(D.signups),'new accounts')}${tile('Active users',g(D.active),'used their account')}${tile('Money received',ngn(g(D.money)),(g(D.payments)||0)+(g(D.payments)===1?' payment':' payments'))}${tile('Paying owners',D.paying_now,'paid up right now')}</div>
+   <div class="card"><h3>Last 30 days</h3>${admChart(D.series)}</div>
+   <div class="card"><h3>All accounts</h3>
+    <div class="adr"><span class="grow">Accounts</span><b>${D.users_total}</b></div>
+    <div class="adr"><span class="grow">Owners who have ever paid</span><b>${D.paid_ever}</b></div>
+    <div class="adr"><span class="grow">Owners sharing books</span><b>${D.sharing_owners}</b></div>
+    <div class="adr"><span class="grow">Books shared</span><b>${D.shared_books}</b></div>
+    <div class="adr"><span class="grow">Members added to books</span><b>${D.members}</b></div></div>
+   <div class="card"><h3>Where people are</h3>${list(D.countries,k=>(reg&&reg.of(k))||k)}</div>
+   <div class="card"><h3>Currencies used</h3>${list(D.currencies,k=>{const c=CUR.find(z=>z.c===k);return c?c.s.trim()+' · '+c.n:k})}</div>
+   <div class="card"><h3>Phones</h3>${list(D.platforms,k=>PL[k]||k)}</div>
+   <p class="note">Opens and installs are counted from 15 Dec 2026, and each phone counts once a day. iPhones don't tell apps when they're added to the home screen, so an iPhone install is counted the first time Daybook opens from the home screen. Countries come from each phone's time zone and language, not its exact location. Money received is in naira.${ADM.at?' Updated '+esc(new Date(ADM.at).toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'}))+'.':''}</p>`}
+  app.innerHTML=header('Dashboard','Only you can see this',backBtn(),right,'')+`<main>${body}</main>`;
+  dock.innerHTML='';
 }
 /* ---------- offline: keep working without data, sync when the network comes back ---------- */
 const NET={on:navigator.onLine!==false,waitAuth:false,timer:0};
@@ -630,7 +694,7 @@ async function outqFlush(){if(!SH.db||navigator.onLine===false||NET.flushing)ret
   outqSave(q);NET.flushing=false;if(n)toast(n===1?'Your saved shared-book entry was sent.':n+' saved shared-book entries were sent.')}
 function syncMark(t){try{localStorage.setItem('daybook-synced',String(t||Date.now()))}catch(e){}}
 function syncCut(){const v=Number(localStorage.getItem('daybook-synced')||0);return v>0?Math.min(v,BOOT):BOOT}
-async function netBack(){NET.on=true;netPill();if(!AU.sb||!AU.user)return;
+async function netBack(){NET.on=true;netPill();statBoot();if(!AU.sb||!AU.user)return;
   if(NET.waitAuth){try{const r=await AU.sb.auth.getSession();const ses=r.data&&r.data.session;if(ses&&ses.user){NET.waitAuth=false;AU.user=ses.user}else if(!netErr(r.error)){NET.waitAuth=false;toast('Please log in again to sync your records.');return}else return}catch(e){return}}
   const was=S.updatedAt>CL.at||CL.state!=='on';
   if(CL.col&&(CL.state==='off'||CL.state==='error'))await cloudPull();else if(S.updatedAt>CL.at)cloudQueue(0);
@@ -714,7 +778,7 @@ async function webIn(u){
   AU.user=u;AU.k='loading';render();
   if(S.acct&&S.acct!==u.id){await localWipe()}
   S.acct=u.id;if(!S.settings.email&&u.email)S.settings.email=u.email;if(!S.settings.mobile&&u.phone)S.settings.mobile=normPhone(u.phone);
-  webShim();await cloudInit();
+  webShim();await cloudInit();admCheck();
   if(CL.state!=='on'&&!S.settings.onboarded){AU.k='offline';render();return}
   AU.ready=true;if(!S.settings.onboarded)OB.k='name';persist();render();webAcctSync();payInit();
 }
@@ -1152,7 +1216,7 @@ function header(title,sub,left,right,hero){return `<header class="top"><div clas
 const backBtn=()=>`<button class="ib" data-act="back" aria-label="Back">${I.back}</button>`;
 function tabs(cur){const t=[['home','Books',I.book],['parties','Parties',I.ppl],['report','Reports',I.rep],['help','Help',I.help],['settings','Settings',I.set]];
   return `<div><nav class="tabs" aria-label="Main">${t.map(([k,l,ic])=>`<button data-tab="${k}" ${cur===k?'aria-current="page"':''}>${ic}${l}</button>`).join('')}</nav></div>`}
-const VIEWS={stock:vStock,home:vHome,book:vBook,parties:vParties,party:vParty,report:vReport,settings:vSettings,bookset:vBookSet,fields:vFields,modes:vModes,activity:vActivity,team:vTeam,help:vHelp,shared:vShared,bizprof:vBizProf,bizset:vBizSet,appset:vAppSet,about:vAbout};
+const VIEWS={admin:vAdmin,stock:vStock,home:vHome,book:vBook,parties:vParties,party:vParty,report:vReport,settings:vSettings,bookset:vBookSet,fields:vFields,modes:vModes,activity:vActivity,team:vTeam,help:vHelp,shared:vShared,bizprof:vBizProf,bizset:vBizSet,appset:vAppSet,about:vAbout};
 function render(){
   const ae=document.activeElement;const kid=ae&&['q','bq','pq','sq'].includes(ae.id)?ae.id:null;const pos=kid?ae.selectionStart:null;
   if(locked()){vLock();return}
@@ -1490,6 +1554,7 @@ function vSettings(){
   <div class="card bizc"><div class="prof">${logoBox()}<div class="grow"><div class="t">${esc(st.biz||'Your business')}</div><div class="m ${done?'okm':'warn'}">${done?I.ok+'Business profile complete':I.warn+'Business profile not finished'}</div></div><button class="ib" data-go="bizprof" aria-label="Edit business profile" style="color:var(--acc)">${I.edit}</button></div>
    ${strength()}${done?'':`<button class="btn pri" data-act="bpmissing" style="width:100%;margin-top:12px">Add missing details ${I.chev}</button>`}</div>
   ${payCard()}
+  ${ADM.ok?`<div class="list">${srow('admin',I.rep,'App dashboard','How many people open, install, sign up and pay')}</div>`:''}
   ${SH.owner?`<div class="card"><h3>Sharing your books</h3><p>${WEB?'Ask the people you work with to sign up for Daybook. Then add them to a book by their email or number, with the role you choose.':'You own this Daybook. Share its link with the people you want to add, and ask them to register. Then add them to a book by their email or number.'}</p></div>`:acctCard()}
   <div class="list">
    ${srow('team',I.ppl,'Business team',S.team.length?S.team.length+(S.team.length===1?' person · ':' people · ')+'add, remove or change roles':'Add, remove or change roles')}
@@ -2121,7 +2186,7 @@ const ACT={back,close,
   newbook:()=>bookForm(),sample:loadSample,
   cashin:()=>entryForm('in'),cashout:()=>entryForm('out'),
   addmember:()=>{const bid=V.n==='book'||V.n==='bookset'?V.id:'';close();memberFlow(bid)},
-  newmember:()=>memberFlow(''),bpmissing:bpMissing,shareapp:shareApp,installapp:installApp,instgo:instGo,instlater:instLater,paysub:()=>paySheet('sub'),paymanage:payManage,pinset:pinSheet,
+  newmember:()=>memberFlow(''),bpmissing:bpMissing,shareapp:shareApp,installapp:installApp,instgo:instGo,instlater:instLater,paysub:()=>paySheet('sub'),admrefresh:admLoad,paymanage:payManage,pinset:pinSheet,
   rmlogo:()=>{const id=S.settings.logo;S.settings.logo='';commit();toast('Logo removed',()=>{S.settings.logo=id;commit()})},
   lock:()=>{UNLOCKED=false;close();render()},
   pinoff:()=>confirmBox('Turn off the PIN lock on this device?','Turn off',()=>{S.settings.pin='';S.settings.pinSalt='';commit();toast('PIN lock is off')},false),
@@ -2162,6 +2227,7 @@ document.addEventListener('click',ev=>{
   if(el=g('[data-mup]')){const ms=S.settings.modes;ms.unshift(ms.splice(+el.dataset.mup,1)[0]);commit();return}
   if(el=g('[data-mdl]')){const ms=S.settings.modes,i=+el.dataset.mdl;if(ms.length<2){toast('Keep at least one payment mode.');return}const m=ms[i];ms.splice(i,1);commit();toast(m+' removed. Past entries keep it.',()=>{ms.splice(i,0,m);commit()});return}
   if(el=g('[data-mrn]')){const i=+el.dataset.mrn,old=S.settings.modes[i];sheet(`<h2><span class="grow">Rename payment mode</span>${xBtn()}</h2><form id="mrf"><div class="f"><label for="mrn">Name</label><input id="mrn" maxlength="30" value="${esc(old)}"></div><p class="note">Past entries with ${esc(old)} will show the new name.</p><div class="btns"><button class="btn pri">Save</button></div></form>`);$('#mrf').onsubmit=e2=>{e2.preventDefault();const n=$('#mrn').value.trim();if(!n)return;S.settings.modes[i]=n;S.entries.forEach(e=>{if(e.mode===old)e.mode=n});close();commit()};return}
+  if(el=g('[data-adr]')){ADM.r=el.dataset.adr;render();return}
   if(el=g('[data-msug]')){S.settings.modes.push(el.dataset.msug);commit();return}
   if(el=g('[data-act]')){const a=el.dataset.act;
     if(a==='tourgo'){tour(+el.dataset.i);return}
