@@ -1,0 +1,17 @@
+-- Daybook growth pieces (applied to the Daybook project on 15 Dec 2026 as migrations
+-- email_list_opt_in and referral_reward). Kept here for reference; the live code is in
+-- the Supabase dashboard under Database > Migrations.
+--
+-- email_list: people who typed their email on the welcome screen AND ticked
+--   "Send me Daybook tips and news by email. I can unsubscribe any time."
+--   No policies: nobody reads or writes it directly.
+--   join_list(email, consent, country, src, anon) adds one (anon allowed; max 5 per phone per day).
+--   leave_list(token) unsubscribes; the app handles links ending in ?unsub=<token>.
+--   To export the list for sending (in the SQL editor):
+--     select email, unsub_token from public.email_list where unsubscribed_at is null;
+--   Unsubscribe link for each email: https://daily-books.fearlessgrowth300.workers.dev/?unsub=<unsub_token>
+--
+-- referrals: who invited whom. A share link carries ?ref=<first 10 hex digits of the inviter's account id>.
+--   set_referrer(code) is called once by a new account (created in the last 2 days, not yet paid).
+--   record_payment() now also gives the inviter 30 more days the first time the invited person pays.
+--   my_referrals() shows a person their own counts; admin_list_stats() feeds the owner's dashboard.

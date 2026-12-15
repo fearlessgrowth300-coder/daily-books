@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+Disallow: /supabase/
+Sitemap: https://daily-books.fearlessgrowth300.workers.dev/sitemap.xml

@@ -4,7 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <title>Daybook</title>
-<meta name="description" content="Daybook: a simple money record book for small businesses and households.">
+<meta name="description" content="Daybook is a free money book app for small businesses and traders: record sales and expenses, track who owes you, send WhatsApp debt reminders and receipts, count stock, and keep books with your team. Works offline.">
+<meta property="og:title" content="Daybook: free money book for small businesses">
+<meta property="og:description" content="Record sales and expenses, track who owes you, send WhatsApp reminders and receipts. Free on your phone, works offline.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="icons/icon-512.png">
+<meta name="twitter:card" content="summary">
 <link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials">
 <meta name="theme-color" content="#0b5d63" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0f4a4f" media="(prefers-color-scheme: dark)">
@@ -392,6 +397,8 @@ details.faq p{margin:0 0 12px;color:var(--mute);font-size:15px}
 .wel .art{flex:1;display:flex;align-items:center;justify-content:center;min-height:180px;padding:10px 0}
 .wel .art svg{width:min(100%,340px);height:auto;max-height:100%}
 .wel .foot{margin-top:8px}
+.wel .lnk.wl-list{color:#cdeee4;justify-content:center;font-weight:500;font-size:15px;text-decoration:underline;text-underline-offset:3px;min-height:40px}
+.lsck{display:flex;align-items:flex-start;gap:12px;padding:12px 2px;font-size:15px;line-height:1.4}.lsck input{width:22px;height:22px;flex:none;margin-top:1px;accent-color:var(--brand)}
 .wel .btn.go{background:#e9f7f3;color:#06393d;border:0;font-size:17px}
 .wel .btn.ghost{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.35)}
 @media (max-height:620px){.wel h1{margin-top:18px;font-size:34px}.wel .art{min-height:120px}}
@@ -641,7 +648,7 @@ const ADM={ok:false,checked:'',data:null,src:null,err:'',busy:false,r:'d7'};
 async function admCheck(){if(!WEB||!AU.sb||!AU.user||ADM.checked===AU.user.id)return;ADM.checked=AU.user.id;ADM.ok=false;ADM.data=null;
   try{const {data,error}=await AU.sb.rpc('is_app_admin');if(error){ADM.checked='';return}ADM.ok=data===true;if(ADM.ok&&V.n==='settings')render()}catch(e){ADM.checked=''}}
 async function admLoad(){if(ADM.busy)return;ADM.busy=true;ADM.err='';if(V.n==='admin')render();
-  try{const [a,b]=await Promise.all([AU.sb.rpc('admin_stats'),AU.sb.rpc('admin_sources')]);if(a.error)throw a.error;ADM.data=a.data;ADM.src=b.error?null:(b.data||[]);ADM.at=Date.now()}
+  try{const [a,b,c]=await Promise.all([AU.sb.rpc('admin_stats'),AU.sb.rpc('admin_sources'),AU.sb.rpc('admin_list_stats')]);if(a.error)throw a.error;ADM.data=a.data;ADM.src=b.error?null:(b.data||[]);ADM.list=c.error?null:c.data;ADM.at=Date.now()}
   catch(e){ADM.err=String(e&&(e.code==='42501'||/not allowed/.test(e.message||''))?'This page is only for the Daybook owner.':netErr(e)?'You are offline. Connect to the internet and tap refresh.':'Daybook could not load the numbers. Tap refresh to try again.')}
   ADM.busy=false;if(V.n==='admin')render()}
 const ADR=[['today','Today'],['d7','7 days'],['d30','30 days'],['all','All time']];
@@ -667,7 +674,7 @@ function vAdmin(){
    const list=(arr,name)=>arr&&arr.length?arr.map(x=>`<div class="adr"><span class="grow">${esc(name(x.k))}</span><b>${x.n}</b></div>`).join(''):'<p class="m" style="margin:0">Nothing counted yet.</p>';
    const PL={android:'Android phones',ios:'iPhones and iPads',desktop:'Computers',other:'Other'};
    body=`<div class="chips adrg" role="group" aria-label="Time range">${ADR.map(([k,l])=>`<button class="chip" data-adr="${k}" aria-pressed="${r===k}">${l}</button>`).join('')}</div>
-   <div class="adg">${tile('Opened Daybook',g(D.visitors),'different phones')}${tile('Installed',g(D.installs),'added to a home screen')}${tile('Signed up',g(D.signups),'new accounts')}${tile('Active users',g(D.active),'used their account')}${tile('Money received',ngn(g(D.money)),(g(D.payments)||0)+(g(D.payments)===1?' payment':' payments'))}${tile('Paying owners',D.paying_now,'paid up right now')}</div>
+   <div class="adg">${tile('Opened Daybook',g(D.visitors),'different phones')}${tile('Installed',g(D.installs),'added to a home screen')}${tile('Signed up',g(D.signups),'new accounts')}${tile('Active users',g(D.active),'used their account')}${tile('Money received',ngn(g(D.money)),(g(D.payments)||0)+(g(D.payments)===1?' payment':' payments'))}${tile('Paying owners',D.paying_now,'paid up right now')}${ADM.list?tile('Joined email list',g(ADM.list.joined),ADM.list.subscribed+' on the list now'):''}</div>
    <div class="card"><h3>Last 30 days</h3>${admChart(D.series)}</div>
    <div class="card"><h3>By ad</h3>${(()=>{const rows=(ADM.src||[]).filter(x=>x.r===r);if(!rows.length)return'<p class="m" style="margin:0">No visits counted for this time yet. Give each ad its own link ending, like ?from=tiktok.</p>';
      return`<table class="adtb"><thead><tr><th>Link</th><th>Clicks</th><th>Installs</th><th>Sign-ups</th></tr></thead><tbody>${rows.map(x=>`<tr><td>${esc(x.s==='direct'?'Direct (no ad link)':x.s)}</td><td>${x.c}</td><td>${x.i}</td><td>${x.u}</td></tr>`).join('')}</tbody></table>`})()}</div>
@@ -677,6 +684,7 @@ function vAdmin(){
     <div class="adr"><span class="grow">Owners sharing books</span><b>${D.sharing_owners}</b></div>
     <div class="adr"><span class="grow">Books shared</span><b>${D.shared_books}</b></div>
     <div class="adr"><span class="grow">Members added to books</span><b>${D.members}</b></div></div>
+   ${ADM.list?`<div class="card"><h3>Email list</h3><div class="adr"><span class="grow">Opted in to tips, still subscribed</span><b>${ADM.list.subscribed}</b></div><div class="adr"><span class="grow">Unsubscribed</span><b>${ADM.list.left}</b></div><div class="adr"><span class="grow">Accounts with an email</span><b>${ADM.list.account_emails}</b></div><div class="adr"><span class="grow">Accounts that joined from an invite</span><b>${ADM.list.invited||0}</b></div><div class="adr"><span class="grow">Invited accounts that paid</span><b>${ADM.list.invited_paid||0}</b></div></div>`:''}
    <div class="card"><h3>Where people are</h3>${list(D.countries,k=>(reg&&reg.of(k))||k)}</div>
    <div class="card"><h3>Currencies used</h3>${list(D.currencies,k=>{const c=CUR.find(z=>z.c===k);return c?c.s.trim()+' · '+c.n:k})}</div>
    <div class="card"><h3>Phones</h3>${list(D.platforms,k=>PL[k]||k)}</div>
@@ -715,7 +723,8 @@ const PAY={me:null,loaded:false,pending:[],busy:0,nudged:false};
 (function(){try{const u=new URL(location.href),q=u.searchParams;const clean=v=>String(v||'').toLowerCase().trim().replace(/[^a-z0-9._-]+/g,'-').replace(/^-+|-+$/g,'').slice(0,40);
   const f=clean(q.get('from')||q.get('utm_source')),c=clean(q.get('utm_campaign'));
   if(f){try{if(!localStorage.getItem('daybook-src'))localStorage.setItem('daybook-src',c?f+'/'+c:f)}catch(e){}}
-  let ch=false;['from','utm_source','utm_medium','utm_campaign','utm_content','utm_term','fbclid','gclid','ttclid'].forEach(k=>{if(q.has(k)){q.delete(k);ch=true}});
+  const rf=String(q.get('ref')||'').toLowerCase();if(/^[0-9a-f]{10}$/.test(rf)){try{if(!localStorage.getItem('daybook-ref'))localStorage.setItem('daybook-ref',rf)}catch(e){}}
+  let ch=false;['from','ref','utm_source','utm_medium','utm_campaign','utm_content','utm_term','fbclid','gclid','ttclid'].forEach(k=>{if(q.has(k)){q.delete(k);ch=true}});
   if(ch)history.replaceState(history.state,'',u.pathname+(q.toString()?'?'+q.toString():'')+u.hash)}catch(e){}})();
 (function(){try{const q=new URLSearchParams(location.search);const r=q.get('reference')||q.get('trxref');if(r!==null){if(/^[A-Za-z0-9._=-]{1,100}$/.test(r))sessionStorage.setItem('daybook-payref',r);history.replaceState(null,'',location.pathname+location.hash)}}catch(e){}})();
 const payOn=()=>WEB&&!!AU.sb&&!!AU.user;
@@ -787,7 +796,7 @@ async function webIn(u){
   AU.user=u;AU.k='loading';render();
   if(S.acct&&S.acct!==u.id){await localWipe()}
   S.acct=u.id;if(!S.settings.email&&u.email)S.settings.email=u.email;if(!S.settings.mobile&&u.phone)S.settings.mobile=normPhone(u.phone);
-  webShim();await cloudInit();admCheck();if(u.created_at&&Date.now()-new Date(u.created_at).getTime()<864e5)stat('signup');
+  webShim();await cloudInit();admCheck();if(u.created_at&&Date.now()-new Date(u.created_at).getTime()<864e5)stat('signup');refClaim(u);
   if(CL.state!=='on'&&!S.settings.onboarded){AU.k='offline';render();return}
   AU.ready=true;if(!S.settings.onboarded)OB.k='name';persist();render();webAcctSync();payInit();
 }
@@ -845,7 +854,7 @@ function vAuth(){
   else if(k==='welcome'){
     h=`<div class="onb au wel"><div class="brand"><i>${LOGO}</i>Daybook</div><h1>Every ${esc(cur().w||'coin')},<span>in one clear book.</span></h1><p class="lead">Record money in and money out, see your balance at a glance, and keep books with your team.</p>
       <div class="art">${welArt()}</div>
-      <div class="foot"><button class="btn go" data-act="austart">Get started</button><button class="btn ghost" data-act="austart">I already have an account</button></div></div>`}
+      <div class="foot"><button class="btn go" data-act="austart">Get started</button><button class="btn ghost" data-act="austart">I already have an account</button><button class="lnk wl-list" data-act="aulist">Not ready yet? Get free money tips by email</button></div></div>`}
   else if(k==='start'){
     h=`<div class="onb au"><div class="fill"><div class="mark au-mark">${LOGO}</div><h1>Log in or create an account</h1><p class="lead">Use your email or mobile number. We'll send you a 6-digit code, no password needed.</p>
       <div class="aubtns"><button class="btn pri" data-act="auemail">${I.mail}Continue with email</button><button class="btn" data-act="auphone">${I.phone}Continue with phone</button></div></div>
@@ -875,13 +884,51 @@ function vAuth(){
     clearInterval(AU.tick);AU.tick=setInterval(()=>{const l=$('#auleft');if(!l){clearInterval(AU.tick);return}const n=Math.max(0,60-Math.floor((Date.now()-AU.sentAt)/1000));if(n)l.textContent=n;else{$('#aures').innerHTML=`<button type="button" class="lnk" data-act="auresend">Send a new code</button>`;clearInterval(AU.tick)}},1000)}
 }
 function termsSheet(){sheet(`<h2><span class="grow">Terms and privacy</span>${xBtn()}</h2>${ABOUT_TXT()}`)}
+/* ---------- invites: links carry where they came from and who sent them; an inviter gets 30 free days when the person they invited first pays ---------- */
+const myRef=()=>WEB&&AU.user&&AU.user.id?AU.user.id.replace(/-/g,'').slice(0,10).toLowerCase():'';
+function appLink(from){const r=myRef();return location.origin+location.pathname+'?from='+encodeURIComponent(from)+(r?'&ref='+r:'')}
+async function refClaim(u){let c='';try{c=localStorage.getItem('daybook-ref')||''}catch(e){}if(!c||!AU.sb)return;
+  if(!u.created_at||Date.now()-new Date(u.created_at).getTime()>1728e5){try{localStorage.removeItem('daybook-ref')}catch(e){}return}
+  try{const {data,error}=await AU.sb.rpc('set_referrer',{p_code:c});if(!error&&data)try{localStorage.removeItem('daybook-ref')}catch(e){}}catch(e){}}
+const INVITE_TXT=()=>'I use Daybook to record my sales, expenses and who owes me money. It\'s free on your phone and works without data. Try it: ';
+async function inviteSheet(){
+  const u=appLink('invite');
+  sheet(`<h2><span class="grow">Invite a business owner</span>${xBtn()}</h2><p class="m" style="margin-top:-4px">Send Daybook to a friend who runs a shop or a business. It's free for them to use. When someone you invite pays for their first month, you get <b>30 days of team sharing free</b>, for every person who pays.</p>
+   <div class="card" id="refst" style="margin:12px 0"><div class="adr"><span class="grow">People who joined from your link</span><b>…</b></div><div class="adr"><span class="grow">Free months you've earned</span><b>…</b></div></div>
+   <div class="btns"><a class="btn pri" id="invwa" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(INVITE_TXT()+u)}">${I.chat}Send on WhatsApp</a><button class="btn" id="invcp">${navigator.share?'More ways':'Copy link'}</button></div>
+   <p class="note">Your link: ${esc(u)}</p>`);
+  $('#invcp').onclick=async()=>{try{if(navigator.share)await navigator.share({title:'Daybook',text:INVITE_TXT(),url:u});else{await navigator.clipboard.writeText(INVITE_TXT()+u);toast('Copied. Paste it in WhatsApp or a text')}}catch(e){}};
+  try{const {data,error}=await AU.sb.rpc('my_referrals');const b=$('#refst');if(b&&!error&&data)b.innerHTML=`<div class="adr"><span class="grow">People who joined from your link</span><b>${Number(data.joined)||0}</b></div><div class="adr"><span class="grow">Free months you've earned</span><b>${Number(data.paid)||0}</b></div>`}catch(e){}}
+
+/* ---------- opt-in email list: only people who type their email and tick the box ---------- */
+function listSheet(){
+  sheet(`<h2><span class="grow">Get money tips by email</span>${xBtn()}</h2><form id="lsf" novalidate><p class="m" style="margin-top:0">Short, practical tips on keeping your books, chasing debts and growing your sales, plus news when Daybook adds something new. About one email a week.</p>
+    <div class="f"><label for="lsem">Email address</label><input id="lsem" type="email" inputmode="email" autocomplete="email" maxlength="120" value="${esc(AU.email||'')}" placeholder="name@example.com"></div>
+    <label class="lsck"><input type="checkbox" id="lsok"><span>Send me Daybook tips and news by email. I can unsubscribe any time.</span></label>
+    <div class="err" id="lserr" role="alert" hidden></div><div class="btns"><button class="btn pri" id="lsgo">Join the list</button></div>
+    <p class="note">We only use your email for these tips. We never sell it or share it.</p></form>`);
+  $('#lsf').onsubmit=async ev=>{ev.preventDefault();const em=$('#lsem').value.trim(),ok=$('#lsok').checked,er=$('#lserr'),b=$('#lsgo');
+    const bad=m=>{er.textContent=m;er.hidden=false};
+    if(!/^[^@\s]+@[^@\s]+\.[A-Za-z]{2,24}$/.test(em))return bad('Please type a full email address, like name@example.com.');
+    if(!ok)return bad('Tick the box to say you want the emails.');
+    if(!AU.sb)return bad('Daybook could not connect. Check your internet and try again.');
+    b.disabled=true;b.innerHTML='<span class="spin sm"></span>Joining…';
+    let r='';try{const {data,error}=await AU.sb.rpc('join_list',{p_email:em,p_consent:true,p_country:DEV.c||null,p_src:statSrc(),p_anon:statId()||null});if(error)throw error;r=data}catch(e){r=netErr(e)?'net':'err'}
+    if(r==='ok'){sheet(`<div class="inst"><div class="okc big">${I.check}</div><h2 style="justify-content:center">You're on the list</h2><p class="m" style="text-align:center">Your first tip is on its way soon. When you're ready, you can start your own free book in a minute.</p><div class="btns"><button class="btn" data-act="close">Close</button><button class="btn pri" data-act="austartc">Start my free book</button></div></div>`,true);return}
+    b.disabled=false;b.textContent='Join the list';
+    bad(r==='bad_email'?'That email address doesn\'t look right. Please check it.':r==='too_many'?'This phone has joined with a few emails already today. Please try again tomorrow.':r==='net'?'You are offline. Connect to the internet and try again.':'Daybook could not add you just now. Please try again.')};
+}
+(function(){try{const u=new URL(location.href),t=u.searchParams.get('unsub');if(t===null)return;u.searchParams.delete('unsub');history.replaceState(history.state,'',u.pathname+(u.searchParams.toString()?'?'+u.searchParams.toString():'')+u.hash);
+  if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(t))return;
+  const go=async(n)=>{if(!AU.sb){if(n<20)setTimeout(()=>go(n+1),500);return}try{const {data,error}=await AU.sb.rpc('leave_list',{p_token:t});toast(!error&&data==='ok'?'You are off the Daybook email list. You won\'t get any more tips.':'Daybook could not find that email on the list.')}catch(e){toast('Daybook could not reach the list. Please open the link again later.')}};
+  setTimeout(()=>go(0),800)}catch(e){}})();
 const AUACT={
   auemail:()=>{AU.via='email';AU.k='email';AU.err='';render()},
   auphone:()=>{AU.via='phone';AU.k='phone';AU.err='';render()},
   austart:()=>{AU.err='';AU.k='start';render()},
   auback:()=>{AU.err='';AU.k=AU.k==='code'?AU.via:'start';render()},
   auresend:()=>{webSend()},
-  auterms:termsSheet,aureload:()=>location.reload(),
+  auterms:termsSheet,aureload:()=>location.reload(),aulist:listSheet,austartc:()=>{close();AU.err='';AU.k='start';render()},
   auretry:()=>{if(AU.user)webIn(AU.user)},
   aulogout:()=>{(async()=>{try{await AU.sb.auth.signOut()}catch(e){}await localWipe();location.reload()})()},
   logout:webLogout,
@@ -1499,7 +1546,7 @@ function vParty(){
 function remindCard(p,n){if(n<=0)return'';const when=p.reminded?'You last reminded '+esc(p.name)+' on '+esc(fd(new Date(p.reminded).toISOString().slice(0,10)))+'.':'Send '+esc(p.name)+' a polite reminder of what they owe.';
   return`<div class="card rmd"><h3>${esc(p.name)} owes you ${esc(fm(n))}</h3><p class="m" style="margin:2px 0 10px">${when}</p><div class="btns"><button class="btn pri" data-act="remindwa">${I.chat}WhatsApp</button><button class="btn" data-act="remindsms">${I.msg}SMS</button></div></div>`}
 function remindText(p,n){const biz=(S.settings.biz||S.settings.name||'').trim();
-  return`Hello ${p.name}, this is a reminder${biz?' from '+biz:''} that you have ${fm(n).replace('−','')} outstanding with us. Please pay when you can. Thank you.`}
+  return`Hello ${p.name}, this is a reminder${biz?' from '+biz:''} that you have ${fm(n).replace('−','')} outstanding with us. Please pay when you can. Thank you.`+(WEB?`\n\nSent with Daybook, the free money book: ${appLink('reminder')}`:'')}
 function remindSheet(via){const p=party(V.id);if(!p)return;const n=pTotals(p.id).n;if(n<=0)return;
   const num=e164(p.phone);
   sheet(`<h2><span class="grow">Remind ${esc(p.name)}</span>${xBtn()}</h2>
@@ -1577,7 +1624,7 @@ function vSettings(){
    ${srow('about',I.info,'About Daybook','Privacy, terms, about the app')}
   </div>
   <div class="sec"><span>Do more with Daybook</span></div>
-  <div class="list">${canInstall()?srow('',I.phoneset,'Install app','Put Daybook on your home screen','installapp'):''}${srow('',I.share,'Share Daybook','Invite the people you work with','shareapp')}</div>
+  <div class="list">${canInstall()?srow('',I.phoneset,'Install app','Put Daybook on your home screen','installapp'):''}${srow('',I.share,'Share Daybook','Invite the people you work with','shareapp')}${WEB&&AU.user?srow('',I.chat,'Invite a business owner','Get 30 free days for each one who pays','invite'):''}</div>
   ${st.pin?`<div class="list"><button class="row srow" data-act="lock" style="color:var(--out)"><span class="av" style="color:var(--out)">${I.lock}</span><span class="grow"><span class="t" style="display:block">Lock Daybook</span><span class="m">Ask for your PIN before anyone opens it</span></span></button></div>`:''}
   ${WEB?`<div class="list"><button class="row srow" data-act="logout" style="color:var(--out)"><span class="av" style="color:var(--out)">${I.back}</span><span class="grow"><span class="t" style="display:block">Log out</span><span class="m">${esc((AU.user&&(AU.user.email||AU.user.phone))||'')}</span></span></button></div>`:''}
   ${trust}<p class="note">Daybook, version 6</p></main>`;
@@ -1658,7 +1705,7 @@ function vAbout(){
   </main>`;
   dock.innerHTML='';
 }
-function shareApp(){if(WEB){const u=location.origin+location.pathname;sheet(`<h2><span class="grow">Share Daybook</span>${xBtn()}</h2><p class="m" style="margin-top:-4px">Send Daybook to the people you work with on WhatsApp or text. They open it on their phone, install it and sign up with their email.</p><p class="note">Then add them to a book by their email or number, with the role you choose.</p><div class="btns"><button class="btn" data-act="close">Close</button><button class="btn pri" id="shgo">${navigator.share?'Share':'Copy'}</button></div>`);$('#shgo').onclick=async()=>{try{if(navigator.share)await navigator.share({title:'Daybook',text:'Keep your money records with me on Daybook',url:u});else{await navigator.clipboard.writeText(u);toast('Copied. Paste it in WhatsApp or a text')}}catch(e){}};return}sheet(`<h2><span class="grow">Share Daybook</span>${xBtn()}</h2><p class="m" style="margin-top:-4px">Daybook lives in your Claude account. To let someone use it:</p><ol class="steps"><li>Open Daybook on claude.ai.</li><li>Tap <b>Share</b> and add the person, or copy the link.</li><li>Send them the link. They sign in to Claude, open it and tap <b>Register</b>.</li></ol><p class="note">Then add them to a book by their email or number, with the role you choose.</p><div class="btns"><button class="btn pri" data-act="close">Got it</button></div>`)}
+function shareApp(){if(WEB){const u=appLink('share');sheet(`<h2><span class="grow">Share Daybook</span>${xBtn()}</h2><p class="m" style="margin-top:-4px">Send Daybook to the people you work with on WhatsApp or text. They open it on their phone, install it and sign up with their email.</p><p class="note">Then add them to a book by their email or number, with the role you choose.</p><div class="btns"><button class="btn" data-act="close">Close</button><button class="btn pri" id="shgo">${navigator.share?'Share':'Copy'}</button></div>`);$('#shgo').onclick=async()=>{try{if(navigator.share)await navigator.share({title:'Daybook',text:'Keep your money records with me on Daybook',url:u});else{await navigator.clipboard.writeText(u);toast('Copied. Paste it in WhatsApp or a text')}}catch(e){}};return}sheet(`<h2><span class="grow">Share Daybook</span>${xBtn()}</h2><p class="m" style="margin-top:-4px">Daybook lives in your Claude account. To let someone use it:</p><ol class="steps"><li>Open Daybook on claude.ai.</li><li>Tap <b>Share</b> and add the person, or copy the link.</li><li>Send them the link. They sign in to Claude, open it and tap <b>Register</b>.</li></ol><p class="note">Then add them to a book by their email or number, with the role you choose.</p><div class="btns"><button class="btn pri" data-act="close">Got it</button></div>`)}
 function isStandalone(){return matchMedia('(display-mode: standalone)').matches||navigator.standalone===true}
 function canInstall(){return WEB&&!isStandalone()&&!(window.DBI&&DBI.installed)}
 function installApp(){if(window.DBI&&DBI.evt)instGo();else instDialog(false)}
@@ -1754,7 +1801,7 @@ async function receiptSheet(e){
   <div class="btns"><button class="btn" id="rcpdf">${I.pdf}PDF</button><button class="btn pri" id="rcimg">${I.share}Share picture</button></div><p class="note" id="rcmsg">Send it on WhatsApp or save it to your phone.</p>`);
   try{const c=await receiptCanvas(e);const im=document.createElement('img');im.alt='Receipt';im.src=c.toDataURL('image/png');const box=$('#rcp');if(box){box.innerHTML='';box.appendChild(im)}}catch(err){const box=$('#rcp');if(box)box.textContent='The receipt could not be drawn.'}
   const go=async kind=>{const m=$('#rcmsg');try{const f=await receiptFile(e,kind);
-      if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:f.name})}catch(er){if(er&&er.name!=='AbortError')throw er}return}
+      if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share(WEB?{files:[f],title:f.name,text:'Receipt made with Daybook, free for your business too: '+appLink('receipt')}:{files:[f],title:f.name})}catch(er){if(er&&er.name!=='AbortError')throw er}return}
       const d=await dlns();if(d){await d.save({filename:f.name,data:f});if(m)m.textContent='Saved '+f.name+'.'}}
     catch(er){if(m)m.textContent=kind==='pdf'?'The PDF could not be made. Share the picture instead.':'The receipt could not be shared. Try again.'}};
   $('#rcimg').onclick=()=>go('png');$('#rcpdf').onclick=()=>go('pdf')}
@@ -2195,7 +2242,7 @@ const ACT={back,close,
   newbook:()=>bookForm(),sample:loadSample,
   cashin:()=>entryForm('in'),cashout:()=>entryForm('out'),
   addmember:()=>{const bid=V.n==='book'||V.n==='bookset'?V.id:'';close();memberFlow(bid)},
-  newmember:()=>memberFlow(''),bpmissing:bpMissing,shareapp:shareApp,installapp:installApp,instgo:instGo,instlater:instLater,paysub:()=>paySheet('sub'),admrefresh:admLoad,paymanage:payManage,pinset:pinSheet,
+  newmember:()=>memberFlow(''),bpmissing:bpMissing,shareapp:shareApp,invite:inviteSheet,installapp:installApp,instgo:instGo,instlater:instLater,paysub:()=>paySheet('sub'),admrefresh:admLoad,paymanage:payManage,pinset:pinSheet,
   rmlogo:()=>{const id=S.settings.logo;S.settings.logo='';commit();toast('Logo removed',()=>{S.settings.logo=id;commit()})},
   lock:()=>{UNLOCKED=false;close();render()},
   pinoff:()=>confirmBox('Turn off the PIN lock on this device?','Turn off',()=>{S.settings.pin='';S.settings.pinSalt='';commit();toast('PIN lock is off')},false),
