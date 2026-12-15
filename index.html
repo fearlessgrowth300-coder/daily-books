@@ -420,6 +420,7 @@ a.btn{text-decoration:none;color:inherit}a.btn.pri{color:#fff}.rmd .btn,a.btn{di
 .spin.sm{width:18px;height:18px;border-width:2px;margin:0;display:inline-block;vertical-align:middle}
 .okc.big{width:76px;height:76px;margin-bottom:6px}.okc.big svg{width:40px;height:40px}
 @media (prefers-reduced-motion:no-preference){.okc.big{animation:spPop .5s cubic-bezier(.34,1.56,.64,1) both}.au .fill>*{animation:spUp .4s ease-out both}}
+.owed,.rcd,.pst{margin:10px 0}.owed .dsh,.rcd .dsh,.pst .dsh{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}.owed h3,.rcd h3,.pst h3{margin:0}.owed .dsh b{font-size:18px}.owl{display:grid;gap:6px}.owr{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:12px;padding:8px 8px 8px 12px;background:var(--bg)}.owr .grow{min-width:0;display:block}.owb{background:none;border:0;padding:0;text-align:left;color:inherit;font:inherit;cursor:pointer}.owr .t{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.owr .m{display:block;font-size:12.5px}.owr .amt{font-weight:700;white-space:nowrap;color:var(--in)}.owr.late{border-color:var(--out);background:color-mix(in srgb,var(--out) 7%,var(--bg))}.owr.late .amt,.owr.late .m{color:var(--out)}.owr .btn.sm,.rcd .btn.sm{min-height:36px;padding:6px 12px;font-size:13.5px;display:inline-flex;align-items:center;gap:6px;flex:none}.owr .btn.sm svg{width:16px;height:16px}.owed .btns .btn,.rcd .btns .btn,.pst .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px}.pt{width:100%;border-collapse:collapse;font-size:14px}.pt th,.pt td{padding:7px 6px;border-bottom:1px solid var(--line);text-align:left}.pt .n{text-align:right;white-space:nowrap}.pt th{font-size:12.5px;color:var(--mute);font-weight:600}.pt .tot td{font-weight:700;border-bottom:0}#pkc{display:inline-flex;align-items:center;gap:6px;margin-top:6px}#pkc svg{width:16px;height:16px}.wlang{margin-left:auto;font-weight:500}.wlang .lnk{font-size:14px}.brand{display:flex;align-items:center}
 </style>
 </head>
 <body>
@@ -762,7 +763,7 @@ function paySheet(kind){
   const h=renew?'Pay for 30 more days':kind==='owner'?'Add people for '+PRICE+' a month':'Share books for '+PRICE+' a month';
   const t=renew?'You are paid until '+esc(payDate())+'. Paying '+PRICE+' now adds 30 days after that date, so you lose nothing by paying early.'
     :'Using Daybook on your own is free. To add people to your books, you pay '+PRICE+' a month and can add as many people as you want. The people you add never pay.';
-  sheet(`<div class="inst pay"><div class="sp-tile sm">${LOGO}</div><h2>${h}</h2><p class="m">${t}</p><div class="btns"><button class="btn" data-act="close">Not now</button><button class="btn pri" id="paygo">Pay ${PRICE}</button></div><p class="note">${PAYNOTE}</p></div>`,true);
+  sheet(`<div class="inst pay"><div class="sp-tile sm">${LOGO}</div><h2>${h}</h2><p class="m">${t}</p><div class="btns"><button class="btn" data-act="close">Not now</button><button class="btn pri" id="paygo">Pay ${PRICE}</button></div><p class="note">${PAYNOTE}</p><p class="note"><b>Daybook never charges you by itself. You pay only when you choose to.</b></p></div>`,true);
   $('#paygo').onclick=payStart}
 function payFree(){return!PAY.busy||Date.now()-PAY.busy>15000}
 function payReset(){PAY.busy=0;const b=$('#paygo');if(b){b.disabled=false;b.textContent='Pay '+PRICE}}
@@ -852,7 +853,7 @@ function vAuth(){
   else if(k==='offline'){h=`<div class="onb au"><div class="fill cen"><div class="mark">${LOGO}</div><h1>You're offline</h1><p class="lead">Daybook needs the internet once to get your books. Check your connection, then try again.</p></div><div class="foot"><button class="btn pri" data-act="auretry">Try again</button><button class="btn" data-act="aulogout">Use another account</button></div></div>`}
   else if(k==='verified'){h=`<div class="onb au"><div class="fill cen"><div class="okc big">${I.check}</div><h1>Code accepted</h1><p class="lead">Setting up your account…</p></div></div>`}
   else if(k==='welcome'){
-    h=`<div class="onb au wel"><div class="brand"><i>${LOGO}</i>Daybook</div><h1>Every ${esc(cur().w||'coin')},<span>in one clear book.</span></h1><p class="lead">Record money in and money out, see your balance at a glance, and keep books with your team.</p>
+    h=`<div class="onb au wel"><div class="brand"><i>${LOGO}</i>Daybook<span class="wlang" data-nt>${lang()==='pcm'?'<button class="lnk" data-wlang="en">English</button>':'<button class="lnk" data-wlang="pcm">Pidgin</button>'}</span></div><h1>Every ${esc(cur().w||'coin')},<span>in one clear book.</span></h1><p class="lead">${lang()==='pcm'?'Write the money wey enter and the one wey comot, see who dey owe you and remind dem with one tap. Your record na your own, download am any time.':'Record money in and out, see who owes you and remind them in one tap. Your records stay yours: download them any time.'}</p>
       <div class="art">${welArt()}</div>
       <div class="foot"><button class="btn go" data-act="austart">Get started</button><button class="btn ghost" data-act="austart">I already have an account</button><button class="lnk wl-list" data-act="aulist">Not ready yet? Get free money tips by email</button></div></div>`}
   else if(k==='start'){
@@ -1272,7 +1273,7 @@ function header(title,sub,left,right,hero){return `<header class="top"><div clas
 const backBtn=()=>`<button class="ib" data-act="back" aria-label="Back">${I.back}</button>`;
 function tabs(cur){const t=[['home','Books',I.book],['parties','Parties',I.ppl],['report','Reports',I.rep],['help','Help',I.help],['settings','Settings',I.set]];
   return `<div><nav class="tabs" aria-label="Main">${t.map(([k,l,ic])=>`<button data-tab="${k}" ${cur===k?'aria-current="page"':''}>${ic}${l}</button>`).join('')}</nav></div>`}
-const VIEWS={admin:vAdmin,stock:vStock,home:vHome,book:vBook,parties:vParties,party:vParty,report:vReport,settings:vSettings,bookset:vBookSet,fields:vFields,modes:vModes,activity:vActivity,team:vTeam,help:vHelp,shared:vShared,bizprof:vBizProf,bizset:vBizSet,appset:vAppSet,about:vAbout};
+const VIEWS={admin:vAdmin,stock:vStock,home:vHome,book:vBook,parties:vParties,party:vParty,report:vReport,settings:vSettings,bookset:vBookSet,fields:vFields,modes:vModes,activity:vActivity,team:vTeam,help:vHelp,shared:vShared,bizprof:vBizProf,bizset:vBizSet,appset:vAppSet,about:vAbout,recur:vRecur};
 function render(){
   const ae=document.activeElement;const kid=ae&&['q','bq','pq','sq'].includes(ae.id)?ae.id:null;const pos=kid?ae.selectionStart:null;
   if(locked()){vLock();return}
@@ -1296,7 +1297,7 @@ function vOnb(){
   }else if(k==='welcome'){
     const b=S.books[0];
     h=`<div class="onb"><div class="fill"><div class="mark" style="margin-top:30px">${I.spark}</div><h1>Welcome${st.name?', '+esc(st.name.split(' ')[0]):''}</h1><p class="lead">Here is what is ready for you.</p>
-      <ul class="checks"><li style="--i:0">${I.check}<span>Your records stay safe on this phone</span></li><li style="--i:1">${I.check}<span>A fresh book is set up: <b>${esc(b?b.name:'My book')}</b></span></li><li style="--i:2">${I.check}<span>Common ${st.use==='personal'?'spending':'business'} categories are ready to use</span></li></ul></div>
+      <ul class="checks"><li style="--i:0">${I.check}<span>${WEB?'Your records are saved in your account and on this phone':'Your records stay safe on this phone'}</span></li><li style="--i:1">${I.check}<span>A fresh book is set up: <b>${esc(b?b.name:'My book')}</b></span></li><li style="--i:2">${I.check}<span>Common ${st.use==='personal'?'spending':'business'} categories are ready to use</span></li>${st.use==='personal'?'':`<li style="--i:3">${I.check}<span>See who owes you, and remind them on WhatsApp or by text in one tap</span></li>`}<li style="--i:4">${I.check}<span>Download all your records any time, as PDF, Excel or a backup file</span></li></ul></div>
       <div class="foot"><button class="btn pri" data-act="obtour">Show me how it works</button><button class="btn" data-act="obdone">Go to my book</button></div></div>`;
   }else{
     const seq=obSeq(),i=seq.indexOf(k);const pct=Math.round((i+1)/seq.length*100);
@@ -1346,7 +1347,7 @@ function vHome(){
   if(!S.books.length){
     body=(isMember()?acctCard()+sharedHome():tips+sharedHome())+`<div class="empty"><b>${isMember()?'Or keep your own book':'Start your first book'}</b>Keep one book for each shop, customer, site or project, and record every ${esc(cur().w||'coin')} that comes in or goes out.<div class="btns" style="margin-top:18px;justify-content:center"><button class="btn pri" data-act="newbook">Create a book</button><button class="btn" data-act="sample">Try with sample data</button></div></div>`;
   }else{
-    body=tips+(isMember()?acctCard():'')+daySummary()+stockRow()+sharedHome()+add+`<div class="sec"><span>Your books</span><select class="chip" id="bs" aria-label="Sort books" style="min-height:34px;font-size:13px"><option value="recent" ${HS.s==='recent'?'selected':''}>Last updated</option><option value="name" ${HS.s==='name'?'selected':''}>Name A to Z</option><option value="high" ${HS.s==='high'?'selected':''}>Highest balance</option><option value="low" ${HS.s==='low'?'selected':''}>Lowest balance</option></select></div>
+    body=tips+(isMember()?acctCard():'')+owedCard()+recurCard()+daySummary()+stockRow()+sharedHome()+add+`<div class="sec"><span>Your books</span><select class="chip" id="bs" aria-label="Sort books" style="min-height:34px;font-size:13px"><option value="recent" ${HS.s==='recent'?'selected':''}>Last updated</option><option value="name" ${HS.s==='name'?'selected':''}>Name A to Z</option><option value="high" ${HS.s==='high'?'selected':''}>Highest balance</option><option value="low" ${HS.s==='low'?'selected':''}>Lowest balance</option></select></div>
     ${S.books.length>3?`<div class="search" style="margin-bottom:6px">${I.srch}<input id="bq" type="search" placeholder="Search books" value="${esc(HS.q)}" aria-label="Search books"></div>`:''}
     <div class="list">${list.map(({b,t,u})=>{const mc=b.members.length;return`<button class="row" data-open="${esc(b.id)}"><span class="av">${mc?I.ppl:ini(b.name)}</span><span class="grow"><span class="t" style="display:block">${esc(b.name)}</span><span class="m">${mc?(mc+1)+' people · ':''}Updated ${esc(ago(u))}</span></span><span class="amt ${t.n<0?'neg':'pos'}">${esc(fm(t.n))}</span></button>`}).join('')||'<div class="empty">No book matches that search.</div>'}</div>
     <div style="margin-top:14px"><div class="m">Not sure how to set up your books?</div><button class="lnk" data-act="sample">Explore a sample business ${I.chev}</button></div>`;
@@ -1442,7 +1443,7 @@ function entHTML(e){
   const title=p?esc(p.name)+`<span class="pill">${esc(KINDS[p.kind]||'')}</span>`:esc(e.remark||e.category||(e.type==='in'?'Cash in':'Cash out'));
   const ex=Object.entries(e.extra||{}).filter(([k,v])=>v).map(([k,v])=>{const bk=book(e.bookId);const f=bk?.custom.find(c=>c.id===k);return f?esc(f.name)+': '+esc(v):''}).filter(Boolean).join(' · ');
   return `<button class="ent" data-ent="${esc(e.id)}"><div class="l1"><span class="t">${title}</span><span class="amt ${e.type==='in'?'pos':'neg'}">${e.type==='in'?'+':'−'}${esc(fm(e.amt).replace('−',''))}</span></div>
-  <div class="l2"><span class="tags">${e.category?`<span class="tag">${esc(e.category)}</span>`:''}${e.mode?`<span class="tag">${esc(e.mode)}</span>`:''}</span>${e.bal!==undefined?`<span class="m">Bal ${esc(fm(e.bal))}</span>`:''}</div>
+  <div class="l2"><span class="tags">${e.category?`<span class="tag">${esc(e.category)}</span>`:''}${e.mode?`<span class="tag">${esc(e.mode)}</span>`:''}${e.disc?`<span class="tag">Discount ${esc(fm(e.disc))}</span>`:''}</span>${e.bal!==undefined?`<span class="m">Bal ${esc(fm(e.bal))}</span>`:''}</div>
   ${p&&e.remark?`<div class="rm">${esc(e.remark)}</div>`:''}${ex?`<div class="rm">${ex}</div>`:''}
   <div class="ft"><span>Entry by ${esc(who(e.by))} at ${esc(ft(e.time))}</span>${nf_?`<span style="display:inline-flex;gap:4px;align-items:center">${I.clip}${nf_===1?'1 file':nf_+' files'}</span>`:''}</div></button>`;
 }
@@ -1505,7 +1506,7 @@ function vTeam(){
   </main><button class="fab" data-act="newmember" style="bottom:calc(20px + env(safe-area-inset-bottom,0px))">${I.addp}Add team member</button>`;
   dock.innerHTML='';
 }
-const FAQ=[['How do I let someone see my book on their own phone?',WEB?'Share Daybook with them from Settings. They install it and sign up with their email. Then open the book, tap the add-person button and type that email or the mobile number in their profile, and pick a role.':'Share your Daybook link with them and ask them to open it and tap Register, using their email or mobile number. Then open the book, tap the add-person button and type that email or number. Daybook shows the name they registered with. Pick a role and they will see the book on their phone.'],['How do I add an entry?','Open a book and tap Cash in when money comes to you, or Cash out when you pay. Type the amount, then add who, what for and a receipt if you like.'],
+const FAQ=[['How do I keep track of who owes me?','On the home screen, tap Add someone who owes you, or add Cash out with their name when they take goods or money to pay later. When they pay, add Cash in with the same name. Who owes you shows everyone who still owes, turns them red after 7 days (change it in Business settings), and the Remind button opens WhatsApp or your messages with a polite note ready.'],['Can Daybook use Pidgin?','Yes. Go to Settings, App settings, Language, and pick Pidgin (Naija). It changes the words on that phone only, and debt reminders go out in Pidgin too.'],['Can I take my records out of Daybook?','Yes, any time. Reports has PDF and Excel downloads and a profit statement by month, and App settings has a backup file you can restore on any phone. Your records stay yours.'],['How do I let someone see my book on their own phone?',WEB?'Share Daybook with them from Settings. They install it and sign up with their email. Then open the book, tap the add-person button and type that email or the mobile number in their profile, and pick a role.':'Share your Daybook link with them and ask them to open it and tap Register, using their email or mobile number. Then open the book, tap the add-person button and type that email or number. Daybook shows the name they registered with. Pick a role and they will see the book on their phone.'],['How do I add an entry?','Open a book and tap Cash in when money comes to you, or Cash out when you pay. Type the amount, then add who, what for and a receipt if you like.'],
  ['What is a party?','A party is a customer, supplier or staff member. Add one on an entry and Daybook keeps a running balance under Parties: what they owe you, or the money you hold for them and what you have paid back.'],
  ['How do I share a report?','Open Reports, pick the book and dates, then tap Download PDF or Download Excel (CSV). Send the file on WhatsApp or email.'],
  ['Where are my records kept?',WEB?'In your Daybook account, so you can sign in on another phone and see them. A copy is also kept on this phone, so it works without internet. Receipt photos stay on this phone only.':'On this phone. If you use Daybook inside your Claude account, a copy is also kept in your account. Receipt photos stay on this phone only.'],
@@ -1528,7 +1529,7 @@ function vParties(){
   const ps=S.parties.filter(p=>!q||p.name.toLowerCase().includes(q)).sort((a,b)=>a.name.localeCompare(b.name));
   let owedToYou=0,held=0,returned=0;S.parties.forEach(p=>{const t=pTotals(p.id);if(t.n>0)owedToYou+=t.n;else{held-=t.n;if(t.got>0)returned+=t.gave}});
   const hero=`<div class="hero"><div class="g2"><div><div class="lab">Owed to you</div><div class="big" style="font-size:clamp(26px,7vw,34px)">${esc(fm(owedToYou))}</div></div><div><div class="lab">Money held</div><div class="big" style="font-size:clamp(26px,7vw,34px)">${esc(fm(held))}</div></div></div><div class="pret"><span class="lab">Money returned</span><b>${esc(fm(returned))}</b></div><div class="sub">Money held is money you got from a party and still have. Money returned is what you have paid back to them.</div></div>`;
-  const body=S.parties.length?`<div class="search">${I.srch}<input id="pq" type="search" placeholder="Search parties" value="${esc(PQ)}" aria-label="Search parties"></div><div class="list" style="margin-top:8px">${ps.map(p=>{const t=pTotals(p.id);const [l,c]=owesLine(t.n);return`<button class="row" data-party="${esc(p.id)}"><span class="av">${ini(p.name)}</span><span class="grow"><span class="t" style="display:block">${esc(p.name)}</span><span class="m">${esc(KINDS[p.kind]||'Other')}${p.phone?' · '+esc(p.phone):''}</span></span><span class="amt ${c}">${esc(l)}</span></button>`}).join('')||'<div class="empty">No party matches that search.</div>'}</div>`
+  const body=S.parties.length?`<div class="search">${I.srch}<input id="pq" type="search" placeholder="Search parties" value="${esc(PQ)}" aria-label="Search parties"></div><div class="list" style="margin-top:8px">${ps.map(p=>{const t=pTotals(p.id);const [l,c]=owesLine(t.n);return`<button class="row" data-party="${esc(p.id)}"><span class="av">${ini(p.name)}</span><span class="grow"><span class="t" style="display:block">${esc(p.name)}</span><span class="m">${esc(KINDS[p.kind]||'Other')}${p.phone?' · '+esc(p.phone):''}${(()=>{if(t.n<=0)return'';const s_=debtSince(p.id);const d_=s_?Math.max(0,dayDiff(s_,today())):0;return d_>=dueDays()?` · <b class="neg">${d_} days late</b>`:''})()}</span></span><span class="amt ${(()=>{if(t.n<=0)return c;const s_=debtSince(p.id);return s_&&dayDiff(s_,today())>=dueDays()?'neg':c})()}">${esc(l)}</span></button>`}).join('')||'<div class="empty">No party matches that search.</div>'}</div>`
     :`<div class="empty"><b>No parties yet</b>Customers, suppliers and staff appear here when you name them on an entry, or you can add one now.</div>`;
   app.innerHTML=header('Parties','','','',hero)+`<main>${body}</main><button class="fab" data-act="newparty">${I.plus}Add party</button>`;
   dock.innerHTML=tabs('parties');
@@ -1544,9 +1545,9 @@ function vParty(){
 }
 
 function remindCard(p,n){if(n<=0)return'';const when=p.reminded?'You last reminded '+esc(p.name)+' on '+esc(fd(new Date(p.reminded).toISOString().slice(0,10)))+'.':'Send '+esc(p.name)+' a polite reminder of what they owe.';
-  return`<div class="card rmd"><h3>${esc(p.name)} owes you ${esc(fm(n))}</h3><p class="m" style="margin:2px 0 10px">${when}</p><div class="btns"><button class="btn pri" data-act="remindwa">${I.chat}WhatsApp</button><button class="btn" data-act="remindsms">${I.msg}SMS</button></div></div>`}
+  return`<div class="card rmd"><h3>${esc(p.name)} owes you ${esc(fm(n))}</h3><p class="m" style="margin:2px 0 10px">${when}</p><div class="btns">${smsFirst()?`<button class="btn pri" data-act="remindsms">${I.msg}Text message</button><button class="btn" data-act="remindwa">${I.chat}WhatsApp</button>`:`<button class="btn pri" data-act="remindwa">${I.chat}WhatsApp</button><button class="btn" data-act="remindsms">${I.msg}SMS</button>`}</div></div>`}
 function remindText(p,n){const biz=(S.settings.biz||S.settings.name||'').trim();
-  return`Hello ${p.name}, this is a reminder${biz?' from '+biz:''} that you have ${fm(n).replace('−','')} outstanding with us. Please pay when you can. Thank you.`+(WEB?`\n\nSent with Daybook, the free money book: ${appLink('reminder')}`:'')}
+  return(lang()==='pcm'?`Hello ${p.name}, na reminder${biz?' from '+biz:''} say you still get ${fm(n).replace('−','')} wey you never pay us. Abeg pay when you fit. Thank you.`:`Hello ${p.name}, this is a reminder${biz?' from '+biz:''} that you have ${fm(n).replace('−','')} outstanding with us. Please pay when you can. Thank you.`)+(WEB?`\n\nSent with Daybook, the free money book: ${appLink('reminder')}`:'')}
 function remindSheet(via){const p=party(V.id);if(!p)return;const n=pTotals(p.id).n;if(n<=0)return;
   const num=e164(p.phone);
   sheet(`<h2><span class="grow">Remind ${esc(p.name)}</span>${xBtn()}</h2>
@@ -1558,6 +1559,172 @@ function remindSheet(via){const p=party(V.id);if(!p)return;const n=pTotals(p.id)
     return via==='wa'?'https://wa.me/'+(d?d:'')+'?text='+t:'sms:'+(num||'')+(isIOS()?'&':'?')+'body='+t};
   go.href=link();$('#rmt').oninput=()=>{go.href=link()};
   go.addEventListener('click',()=>{p.reminded=Date.now();setTimeout(()=>{close();commit()},300)})}
+
+/* ---------- who owes you: debtors first, red when late, one tap to remind ---------- */
+function dueDays(){const n=+S.settings.dueDays;return n>0?n:7}
+function dayDiff(a,b){return Math.round((new Date(b+'T12:00:00')-new Date(a+'T12:00:00'))/864e5)}
+function debtSince(pid){let n=0,since='';S.entries.filter(e=>e.partyId===pid&&book(e.bookId)).sort(cmp).forEach(e=>{const was=n;n+=e.type==='out'?e.amt:-e.amt;if(was<=0&&n>0)since=e.date;if(n<=0)since=''});return since}
+function debtors(){const dd=dueDays(),t=today();return S.parties.map(p=>{const n=pTotals(p.id).n;if(n<=0)return null;const s=debtSince(p.id);const d=s?Math.max(0,dayDiff(s,t)):0;return{p,n,d,late:d>=dd}}).filter(Boolean).sort((a,b)=>(b.late-a.late)||(b.d-a.d)||(b.n-a.n))}
+function lateLine(x){return x.d<1?'Since today':x.late?x.d+(x.d===1?' day':' days')+' late':(x.d===1?'1 day':x.d+' days')+' ago'}
+function smsFirst(){return S.settings.cur!=='NGN'}
+function owedCard(){
+  if(isMember()&&!S.books.length)return'';
+  const L=debtors();const tot=L.reduce((a,x)=>a+x.n,0);const late=L.filter(x=>x.late).length;
+  if(!L.length)return`<div class="card owed"><div class="dsh"><h3>Who owes you</h3></div><p class="m" style="margin:2px 0 10px">Nobody owes you right now. When someone takes goods or money and pays later, add them here. Daybook keeps count, turns them red after ${dueDays()} days and lets you remind them in one tap.</p><div class="btns"><button class="btn pri" data-act="newdebt">${I.plus}Add someone who owes you</button></div></div>`;
+  const rows=L.slice(0,4).map(x=>`<div class="owr${x.late?' late':''}"><button class="grow owb" data-party="${esc(x.p.id)}"><span class="t">${esc(x.p.name)}</span><span class="m">${esc(lateLine(x))}</span></button><span class="amt">${esc(fm(x.n))}</span><button class="btn sm" data-remind="${esc(x.p.id)}" aria-label="Remind ${esc(x.p.name)}">${smsFirst()?I.msg:I.chat}Remind</button></div>`).join('');
+  return`<div class="card owed"><div class="dsh"><h3>Who owes you</h3><b class="${late?'neg':'pos'}">${esc(fm(tot))}</b></div>
+  <p class="m" style="margin:0 0 6px">${L.length===1?'1 person owes you':L.length+' people owe you'}${late?`, <b class="neg">${late} late</b>`:''}. They turn red after ${dueDays()} days.</p>
+  <div class="owl">${rows}</div>
+  <div class="btns" style="margin-top:10px">${L.length>4?`<button class="btn" data-tab="parties">See all ${L.length}</button>`:''}<button class="btn" data-act="newdebt">${I.plus}Add someone who owes you</button></div></div>`}
+function remindQuick(pid){const p=party(pid);if(!p)return;if(V.n!=='party'||V.id!==pid)go('party',pid);remindSheet(smsFirst()?'sms':'wa')}
+function hasContacts(){return!!(navigator.contacts&&navigator.contacts.select)}
+async function pickContact(nameEl,phoneEl){try{const r=await navigator.contacts.select(['name','tel'],{multiple:false});const c=r&&r[0];if(!c)return;const n=(c.name&&c.name[0]||'').trim(),t=(c.tel&&c.tel[0]||'').trim();if(n&&nameEl)nameEl.value=n.slice(0,60);if(t&&phoneEl)phoneEl.value=t.slice(0,30)}catch(e){}}
+function contactBtn(){return hasContacts()?`<button type="button" class="lnk" id="pkc">${I.ppl}Pick from my phone contacts</button>`:''}
+function debtSheet(){
+  if(!S.books.length){bookForm();return}
+  const b=book(V.n==='book'?V.id:'')||S.books[0];
+  sheet(`<h2><span class="grow">Someone owes you</span>${xBtn()}</h2><p class="m" style="margin-top:-4px">Use this when someone takes goods or money and will pay later. It goes in your book as cash out with their name. When they pay, add cash in with the same name.</p>
+  <form id="dbf" novalidate><div class="f"><label for="dbn">Their name</label><input id="dbn" list="plist2" maxlength="60" autocomplete="off" placeholder="For example, Mama Ngozi"><datalist id="plist2">${S.parties.map(q=>`<option value="${esc(q.name)}">`).join('')}</datalist>${contactBtn()}</div>
+  <div class="f"><label for="dbp">Their phone (for reminders)</label><input id="dbp" type="tel" inputmode="tel" maxlength="30"></div>
+  <div class="f"><label for="dba">How much they owe (${esc(cur().c)})</label><input id="dba" class="amtin" inputmode="decimal" autocomplete="off" placeholder="${esc(cur().s.trim())}0"></div>
+  <div class="f"><label for="dbr">What for (optional)</label><input id="dbr" maxlength="200" placeholder="For example, 2 bags of rice on credit"></div>
+  <div class="g2"><div class="f"><label for="dbd">Date</label><input type="date" id="dbd" value="${esc(today())}"></div>${S.books.length>1?`<div class="f"><label for="dbb">Book</label><select id="dbb">${S.books.map(k=>`<option value="${esc(k.id)}" ${k.id===b.id?'selected':''}>${esc(k.name)}</option>`).join('')}</select></div>`:''}</div>
+  <div class="err" id="dberr" hidden></div>
+  <div class="btns"><button class="btn pri" type="submit">Save</button></div></form>`);
+  $('#pkc')?.addEventListener('click',()=>pickContact($('#dbn'),$('#dbp')));
+  $('#dbn').addEventListener('change',()=>{const q=S.parties.find(z=>z.name.toLowerCase()===$('#dbn').value.trim().toLowerCase());if(q&&q.phone&&!$('#dbp').value)$('#dbp').value=q.phone});
+  $('#dbf').onsubmit=ev=>{ev.preventDefault();const er=$('#dberr');const n=$('#dbn').value.trim();const amt=Math.round(parseFloat(($('#dba').value||'').replace(/[^0-9.]/g,''))*100);
+    if(!n){er.textContent='Type their name.';er.hidden=false;$('#dbn').focus();return}
+    if(!(amt>0)){er.textContent='Enter an amount above zero.';er.hidden=false;$('#dba').focus();return}
+    let q=S.parties.find(z=>z.name.toLowerCase()===n.toLowerCase());if(!q){q={id:nid(),created:Date.now(),name:n,kind:'customer',phone:''};S.parties.push(q)}
+    const ph=$('#dbp').value.trim();if(ph)q.phone=ph;
+    const bid=$('#dbb')?$('#dbb').value:b.id;const bk=book(bid)||b;
+    const y={id:nid(),created:Date.now(),type:'out',bookId:bk.id,date:$('#dbd').value||today(),time:nowT(),amt,partyId:q.id,remark:$('#dbr').value.trim()||'Owes you',category:'',mode:'',files:[],by:'',extra:{},owed:true};
+    S.entries.push(y);logA(bk.id,'added '+fm(amt)+' owed by '+q.name);close();commit();toast(q.name+' owes you '+fm(amt))};
+  setTimeout(()=>$('#dbn')?.focus(),30);
+}
+
+/* ---------- regular monthly costs (rent, salaries, data) ---------- */
+function recurs(){const r=S.settings.recur;return Array.isArray(r)?r:(S.settings.recur=[])}
+function ym(d){return(d||today()).slice(0,7)}
+function recurDate(r,m){const [y,mo]=m.split('-').map(Number);const last=new Date(y,mo,0).getDate();return m+'-'+p2(Math.min(r.day||1,last))}
+function recurDue(){const m=ym(),t=today();return recurs().filter(r=>r.last!==m&&book(r.bookId)&&recurDate(r,m)<=t&&(!r.start||r.start<=m))}
+function recurCard(){const L=recurDue();if(!L.length)return'';
+  return`<div class="card rcd"><div class="dsh"><h3>${L.length===1?'A monthly cost is due':L.length+' monthly costs are due'}</h3></div>
+  <div class="owl">${L.map(r=>`<div class="owr"><span class="grow"><span class="t">${esc(r.name)}</span><span class="m">${esc(fd(recurDate(r,ym())))} · ${esc(book(r.bookId)?.name||'')}</span></span><span class="amt neg">${esc(fm(r.amt))}</span><button class="btn sm pri" data-radd="${esc(r.id)}">Add</button><button class="btn sm ghost" data-rskip="${esc(r.id)}" aria-label="Skip ${esc(r.name)} this month">Skip</button></div>`).join('')}</div>
+  <p class="note" style="margin:8px 0 0">Add puts it in your book as cash out. Nothing is added unless you tap Add.</p></div>`}
+function recurAdd(id){const r=recurs().find(z=>z.id===id);if(!r||!book(r.bookId))return;const m=ym();
+  const y={id:nid(),created:Date.now(),type:'out',bookId:r.bookId,date:recurDate(r,m),time:'',amt:r.amt,partyId:'',remark:r.name,category:r.cat||'',mode:'',files:[],by:'',extra:{},recur:r.id};
+  S.entries.push(y);r.last=m;logA(r.bookId,'added monthly cost '+r.name+' '+fm(r.amt));commit();toast(r.name+' added',()=>{S.entries=S.entries.filter(z=>z!==y);r.last='';commit()})}
+function recurSkip(id){const r=recurs().find(z=>z.id===id);if(!r)return;const was=r.last;r.last=ym();commit();toast(r.name+' skipped this month',()=>{r.last=was;commit()})}
+function vRecur(){
+  const L=recurs();
+  app.innerHTML=header('Monthly costs','',backBtn(),'')+`<main>
+  <p class="m" style="margin:0 0 12px">Costs you pay every month, like rent, salaries or data. When one is due, Daybook shows it on your home screen so you can add it in one tap.</p>
+  ${L.length?`<div class="list">${L.map(r=>`<button class="row" data-redit="${esc(r.id)}"><span class="av">${I.clock}</span><span class="grow"><span class="t" style="display:block">${esc(r.name)}</span><span class="m">Day ${esc(String(r.day))} of each month · ${esc(book(r.bookId)?.name||'No book')}</span></span><span class="amt neg">${esc(fm(r.amt))}</span></button>`).join('')}</div>`:`<div class="empty"><b>No monthly costs yet</b>Add rent, salaries, data or anything else you pay every month.</div>`}
+  <div class="btns" style="margin-top:14px"><button class="btn pri" data-act="newrecur">${I.plus}Add a monthly cost</button></div></main>`;
+  dock.innerHTML='';
+}
+function recurForm(r){
+  if(!S.books.length){bookForm();return}
+  const x=r||{name:'',amt:0,day:new Date().getDate()>28?28:new Date().getDate(),bookId:S.books[0].id,cat:''};
+  sheet(`<h2><span class="grow">${r?'Edit monthly cost':'Add a monthly cost'}</span>${r?'<button class="btn ghost danger" id="rdel" style="min-height:40px">Delete</button>':''}${xBtn()}</h2>
+  <form id="rcf" novalidate><div class="f"><label for="rcn">What it is</label><input id="rcn" maxlength="60" value="${esc(x.name)}" placeholder="For example, Shop rent"><div class="chips mini">${['Rent','Salaries','Data','Electricity','Loan repayment'].map(s=>`<button type="button" class="chip" data-rsug="${esc(s)}">${esc(s)}</button>`).join('')}</div></div>
+  <div class="f"><label for="rca">Amount (${esc(cur().c)})</label><input id="rca" class="amtin" inputmode="decimal" value="${x.amt?esc(String(x.amt/100)):''}" placeholder="${esc(cur().s.trim())}0"></div>
+  <div class="g2"><div class="f"><label for="rcd">Day of the month</label><select id="rcd">${Array.from({length:28},(_,i)=>i+1).map(d=>`<option ${d===x.day?'selected':''}>${d}</option>`).join('')}</select></div>
+  <div class="f"><label for="rcb">Book</label><select id="rcb">${S.books.map(k=>`<option value="${esc(k.id)}" ${k.id===x.bookId?'selected':''}>${esc(k.name)}</option>`).join('')}</select></div></div>
+  <div class="f"><label for="rcc">Category</label><select id="rcc"><option value="">No category</option>${S.settings.cats.map(c=>`<option ${x.cat===c?'selected':''}>${esc(c)}</option>`).join('')}</select></div>
+  <div class="err" id="rcerr" hidden></div><div class="btns"><button class="btn pri" type="submit">Save</button></div></form>`);
+  layer.querySelectorAll('[data-rsug]').forEach(c=>c.onclick=()=>{$('#rcn').value=c.dataset.rsug;const k=S.settings.cats.find(z=>z.toLowerCase()===c.dataset.rsug.toLowerCase()||(c.dataset.rsug==='Salaries'&&/salar/i.test(z)));if(k)$('#rcc').value=k});
+  $('#rdel')?.addEventListener('click',()=>{const L=recurs();const i=L.indexOf(r);if(i<0)return;L.splice(i,1);close();commit();toast('Monthly cost deleted',()=>{L.splice(i,0,r);commit()})});
+  $('#rcf').onsubmit=ev=>{ev.preventDefault();const er=$('#rcerr');const n=$('#rcn').value.trim();const amt=Math.round(parseFloat(($('#rca').value||'').replace(/[^0-9.]/g,''))*100);
+    if(!n){er.textContent='Say what the cost is.';er.hidden=false;return}if(!(amt>0)){er.textContent='Enter an amount above zero.';er.hidden=false;return}
+    const y=r||{id:nid(),created:Date.now(),last:'',start:ym()};Object.assign(y,{name:n,amt,day:+$('#rcd').value||1,bookId:$('#rcb').value,cat:$('#rcc').value});
+    if(!r)recurs().push(y);close();commit();toast(r?'Monthly cost updated':n+' added. Daybook shows it on your home screen when it is due.')};
+}
+
+/* ---------- profit statement: money in and out by month, for tax and loans ---------- */
+const MONTHS=['January','February','March','April','May','June','July','August','September','October','November','December'];
+function profitData(){const y=+R.y||new Date().getFullYear();const bids=R.book?[R.book]:S.books.map(b=>b.id);
+  const ms=MONTHS.map((n,i)=>({n,i,in:0,out:0}));
+  S.entries.forEach(e=>{if(!bids.includes(e.bookId)||!e.date||+e.date.slice(0,4)!==y)return;const m=ms[+e.date.slice(5,7)-1];if(!m)return;e.type==='in'?m.in+=e.amt:m.out+=e.amt});
+  const now=new Date();const upto=y===now.getFullYear()?now.getMonth():11;const rows=ms.slice(0,upto+1);
+  const tin=rows.reduce((a,m)=>a+m.in,0),tout=rows.reduce((a,m)=>a+m.out,0);
+  return{y,rows,tin,tout,net:tin-tout,title:R.book?book(R.book)?.name:'All books'}}
+function profitYears(){const ys=new Set([new Date().getFullYear()]);S.entries.forEach(e=>{const y=+String(e.date||'').slice(0,4);if(y>1990&&y<3000)ys.add(y)});return[...ys].sort((a,b)=>b-a)}
+function profitHTML(){if(!S.books.length)return'';const P=profitData();const any=P.tin||P.tout;
+  return`<div class="card pst"><div class="dsh"><h3>Profit statement</h3><select class="chip" id="ry" aria-label="Year" style="min-height:34px;font-size:13px">${profitYears().map(y=>`<option ${y===P.y?'selected':''}>${y}</option>`).join('')}</select></div>
+  <p class="m" style="margin:0 0 8px">Money in, money out and what is left, month by month for ${esc(P.title||'')}. Useful for tax records and loan applications.</p>
+  ${any?`<div class="scroll"><table class="pt"><thead><tr><th>Month</th><th class="n">Money in</th><th class="n">Money out</th><th class="n">Profit</th></tr></thead><tbody>${P.rows.map(m=>`<tr><td>${esc(MONTHS[m.i].slice(0,3))}</td><td class="n pos">${esc(fm(m.in))}</td><td class="n neg">${esc(fm(m.out))}</td><td class="n ${m.in-m.out<0?'neg':''}">${esc(fm(m.in-m.out))}</td></tr>`).join('')}<tr class="tot"><td>Total</td><td class="n pos">${esc(fm(P.tin))}</td><td class="n neg">${esc(fm(P.tout))}</td><td class="n ${P.net<0?'neg':''}">${esc(fm(P.net))}</td></tr></tbody></table></div>
+  <p class="note" style="text-align:left;margin:6px 0 10px">Profit here is money in minus money out. Money you borrowed or lent is counted too, so check those entries.</p>
+  <div class="btns"><button class="btn" data-act="profitpdf">${I.pdf}Download profit statement (PDF)</button></div><div id="pmsg" class="note" role="status"></div>`:`<div class="empty" style="padding:14px 0">No entries in ${P.y}.</div>`}</div>`}
+function makeProfitPDF(P,logo){
+  const {jsPDF}=window.jspdf;const d=new jsPDF({unit:'pt',format:'a4'});const W=595,M=48;const st=S.settings,bp=st.bp||{};
+  d.setFillColor(11,93,99);d.rect(0,0,W,70,'F');let tx=M;if(logo){try{d.setFillColor(255,255,255);d.rect(M,13,44,44,'F');d.addImage(logo,'JPEG',M+2,15,40,40);tx=M+56}catch(e){}}
+  d.setTextColor(255,255,255);d.setFont('helvetica','bold');d.setFontSize(17);d.text(asc(st.biz||st.name||'Daybook'),tx,36);d.setFont('helvetica','normal');d.setFontSize(9);d.text(asc([bp.address,bp.phone,bp.email].filter(Boolean).join('  |  ')),tx,52,{maxWidth:W-tx-M});
+  let y=110;d.setTextColor(20,22,26);d.setFont('helvetica','bold');d.setFontSize(16);d.text('Profit statement for '+P.y,M,y);y+=18;
+  d.setFont('helvetica','normal');d.setFontSize(9.5);d.setTextColor(90,100,110);d.text(asc(P.title||'')+'  |  All amounts in '+cur().c+'  |  Made '+asc(fd(today())),M,y);y+=26;
+  const cols=[['Month',140,'l'],['Money in',118,'r'],['Money out',118,'r'],['Profit',123,'r']];
+  const row=(cells,o={})=>{if(o.fill){d.setFillColor(...o.fill);d.rect(M,y,W-2*M,22,'F')}let x=M;d.setFont('helvetica',o.bold?'bold':'normal');d.setFontSize(10);cols.forEach(([l,w,a],i)=>{d.setTextColor(...(o.color||(i===1?[10,107,82]:i===2?[180,35,24]:[20,22,26])));d.text(String(cells[i]),a==='r'?x+w-8:x+8,y+15,{align:a==='r'?'right':'left'});x+=w});d.setDrawColor(225,231,231);d.line(M,y+22,W-M,y+22);y+=22};
+  const amt=v=>(v<0?'-':'')+plain(Math.abs(v));
+  row(cols.map(c=>c[0]),{fill:[11,93,99],bold:true,color:[255,255,255]});
+  P.rows.forEach(m=>row([MONTHS[m.i],amt(m.in),amt(m.out),amt(m.in-m.out)]));
+  row(['Total for '+P.y,amt(P.tin),amt(P.tout),amt(P.net)],{fill:[243,246,246],bold:true});
+  y+=24;d.setFont('helvetica','normal');d.setFontSize(9);d.setTextColor(90,100,110);
+  d.text('Profit is money in minus money out, from the records kept in Daybook. Loans, transfers and money put in by the owner are included if they were recorded, so they may need to be taken out. This statement is a record summary, not audited accounts.',M,y,{maxWidth:W-2*M});
+  d.setFontSize(8);d.setTextColor(120,130,135);d.text('Made with Daybook',M,812);
+  return d.output('blob')}
+async function doProfitPDF(btn){const m=$('#pmsg');btn.disabled=true;if(m)m.textContent='Preparing your PDF…';
+  try{await addScript(JSPDF)}catch(e){if(m)m.textContent='The PDF maker could not load. Check your internet connection and try again.';btn.disabled=false;return}
+  try{const P=profitData();const lg=S.settings.logo?await imgGet(S.settings.logo):null;await saveFile(slug(P.title||'daybook')+'-profit-'+P.y+'.pdf',makeProfitPDF(P,lg&&/^data:image\/jpeg/.test(lg)?lg:null),'#pmsg')}catch(e){if(m)m.textContent='The PDF could not be made. Try again.'}
+  btn.disabled=false}
+
+/* ---------- Pidgin (Naija) language: chosen per phone, swaps the app's own words ---------- */
+function lang(){try{return localStorage.getItem('daybook-lang')==='pcm'?'pcm':'en'}catch(e){return'en'}}
+const PCM={
+'Books':'Book dem','Parties':'People','Reports':'Report','Settings':'Settings',
+'Net balance, all books':'Total balance for all your book','Add a new book':'Open new book','Tap a name to start one quickly':'Tap one name to start quick quick','Your books':'Your book dem','Last updated':'Last update','Name A to Z':'Name A to Z','Highest balance':'Balance wey high pass','Lowest balance':'Balance wey low pass','Search books':'Find book',
+'New to Daybook?':'You new for Daybook?','Watch a short walkthrough of how it works.':'Watch small video wey show how e dey work.','Show me':'Show me','Not sure how to set up your books?':'You no sure how to arrange your book?','Explore a sample business':'See one sample business',
+'Start your first book':'Start your first book','Create a book':'Open book','Try with sample data':'Try am with sample','Or keep your own book':'Or keep your own book',
+'Today so far':'Today so far','Today’s summary':'Today summary','Cash in':'Money wey enter','Cash out':'Money wey comot','Balance':'Balance','No entries yet today.':'Nothing never enter today.','Share today’s summary':'Share today summary','+ Cash in':'+ Money wey enter','− Cash out':'− Money wey comot',
+'Who owes you':'Who dey owe you','Remind':'Remind am','Add someone who owes you':'Add person wey dey owe you','Someone owes you':'Person dey owe you','Since today':'Since today',
+'Their name':'Their name','Their phone (for reminders)':'Their phone (to remind dem)','What for (optional)':'Wetin e be for (if you want)','Pick from my phone contacts':'Pick from my phone contact','Type their name.':'Write their name.',
+'Use this when someone takes goods or money and will pay later. It goes in your book as cash out with their name. When they pay, add cash in with the same name.':'Use this one when person carry goods or money and go pay later. E go enter your book as money wey comot with their name. When dem pay, add money wey enter with the same name.',
+'Net balance':'Net balance','Net for this view':'Net for this view','Total in':'All wey enter','Total out':'All wey comot','View report':'See report','All entries':'All entry','Search by remark, party or amount':'Find by remark, person or amount','Add your first entry':'Add your first entry','No entries match':'No entry match','Try another date range or search.':'Try another date or search.',
+'Date':'Date','Time':'Time','Party (customer, supplier or staff)':'Who (customer, supplier or staff)','Remark':'Wetin e be for','Item, quantity or what it was for':'Item, how many, or wetin e be for','Category':'Category','No category':'No category','Payment mode':'How dem pay','+ Add new':'+ Add new','+ New category…':'+ New category…',
+'Save':'Save am','Save and add new':'Save am, add another one','Delete':'Delete','Edit Cash in':'Change money wey enter','Edit Cash out':'Change money wey comot','Enter an amount above zero.':'Put amount wey pass zero.','Items sold (optional)':'Wetin you sell (if you want)','Receipts and bills (photo or PDF)':'Receipt and bill (photo or PDF)','Attach image or PDF':'Add picture or PDF','Add more fields':'Add more box','Type a name or pick one':'Write name or pick one','Book':'Book','Entry by':'Who write am','You':'You',
+'Discount given (optional)':'Discount wey you give (if any)','Discount':'Discount',
+'Owed to you':'Money wey dem owe you','Money held':'Money wey you hold','Money returned':'Money wey you don return','Search parties':'Find person','Add party':'Add person','Edit party':'Change person','No parties yet':'No person yet','Customer':'Customer','Supplier':'Supplier','Staff':'Staff','Other':'Other','Settled':'E don settle','Name':'Name','Type':'Type','Phone (optional)':'Phone (if you get am)','Message':'Message','Add a number':'Add number','A party with that name already exists.':'Person with that name don dey before.',
+'Opening balance':'Balance wey start','Total cash in':'All money wey enter','Total cash out':'All money wey comot','Final balance':'Last balance','All books':'All book','Dates':'Date','All dates':'All date','Today':'Today','Yesterday':'Yesterday','This week':'This week','This month':'This month','Last month':'Last month','This year':'This year','Pick dates':'Pick date','From':'From','To':'Reach','Nothing in this period':'Nothing for this time','Pick another book or date range.':'Pick another book or date.',
+'Profit statement':'Profit statement','Month':'Month','Money in':'Money wey enter','Money out':'Money wey comot','Profit':'Profit','Total':'Total','Download profit statement (PDF)':'Download profit statement (PDF)',
+'Business team':'Business team','Stock':'Stock','Business settings':'Business settings','General settings':'General settings','App settings':'App settings','Your profile':'Your profile','About Daybook':'About Daybook','Do more with Daybook':'Do more with Daybook','Install app':'Install the app','Share Daybook':'Share Daybook','Log out':'Log out','Language':'Language','Theme':'Theme','Monthly costs':'Monthly cost','Lock Daybook':'Lock Daybook',
+'Currency, categories, payment modes':'Currency, category, how dem pay','Language, theme, PIN lock, backup':'Language, colour, PIN lock, backup','Privacy, terms, about the app':'Privacy, terms, about the app','Put Daybook on your home screen':'Put Daybook for your phone home screen','Invite the people you work with':'Invite the people wey you dey work with',
+'Rent, salaries, data and other costs you pay every month':'Rent, salary, data and other cost wey you dey pay every month','Mark debts as late after':'Mark debt as late after',
+'Add a monthly cost':'Add monthly cost','Edit monthly cost':'Change monthly cost','What it is':'Wetin e be','Day of the month':'Day for the month','Add':'Add','Skip':'Skip','A monthly cost is due':'One monthly cost don reach','No monthly costs yet':'No monthly cost yet',
+'Keeping your records safe':'To keep your record safe','Download backup':'Download backup','Restore backup':'Bring back backup','Start over':'Start again','Delete all data':'Delete everything',
+'Cancel':'Cancel','Close':'Close','Not now':'No be now','Next':'Next','Back':'Back','Get started':'Make we start','Got it':'I don hear','Edit':'Change','Help':'Help',
+'I already have an account':'I don get account before','Log in or create an account':'Log in or open account','Continue with email':'Continue with email','Continue with phone':'Continue with phone','Enter your email address':'Put your email','Send code':'Send code','Enter the code':'Put the code','Email address':'Email address','Use my email instead':'Use my email','One sec':'Small time','Getting your books ready.':'We dey arrange your book.',
+'What should we call you?':'Wetin we go call you?','Your name':'Your name','What will you keep track of?':'Wetin you wan dey track?','This sets up the right categories for you.':'This one go set the correct category for you.','What is your business called?':'Wetin be your business name?','Business name':'Business name','It shows at the top of your reports.':'E go show for top of your report.','How many people work with you?':'How many people dey work with you?','Include yourself.':'Count yourself join.','What do you want Daybook to help with?':'Wetin you want make Daybook help you do?','Pick as many as you like.':'Pick as many as you want.','Finish setup':'Finish setup','Here is what is ready for you.':'See wetin don ready for you.','Show me how it works':'Show me how e dey work','Go to my book':'Go my book','Setting up your book':'We dey set your book','One moment.':'Small time.',
+'Business cash flow':'Business money','Personal money':'My own money','Just looking around':'I just dey look around',
+'Your records stay yours':'Your record na your own','Download them any time as PDF, Excel or a backup file.':'Download am any time as PDF, Excel or backup file.','See who owes you, and remind them on WhatsApp or by text in one tap':'See who dey owe you, and remind dem for WhatsApp or text with one tap','Download all your records any time, as PDF, Excel or a backup file':'Download all your record any time, as PDF, Excel or backup file',
+'Daybook never charges you by itself. You pay only when you choose to.':'Daybook no go ever remove money by itself. Na only when you want, you go pay.',
+'Not ready yet? Get free money tips by email':'You never ready? Collect free money tips for email','Cash in saved':'Money wey enter don save','Cash out saved':'Money wey comot don save','Entry updated':'Entry don change','Entry deleted':'Entry don delete','Party deleted':'Person don delete','Undo':'Undo'
+};
+const PCMR=[[/^Owes you (.+)$/,'E dey owe you $1'],[/^Money held (.+)$/,'Money wey you hold $1'],[/^(.+) owes you (.+)$/,'$1 dey owe you $2'],[/^(\d+) days? late$/,'$1 day don pass'],[/^(\d+) days? ago$/,'$1 day ago'],
+ [/^Amount \(([A-Z]{3})\)$/,'How much ($1)'],[/^How much they owe \(([A-Z]{3})\)$/,'How much dem owe ($1)'],[/^Remind (.+)$/,'Remind $1'],[/^See all (\d+)$/,'See all $1'],[/^(\d+) people owe you$/,'$1 people dey owe you'],[/^1 person owes you$/,'1 person dey owe you'],
+ [/^They turn red after (\d+) days\.$/,'Dem go turn red after $1 days.'],[/^(\d+) monthly costs are due$/,'$1 monthly cost don reach'],[/^(.+) added$/,'$1 don enter'],[/^Day (\d+) of each month · (.+)$/,'Day $1 every month · $2'],[/^Welcome, (.+)$/,'Welcome, $1'],[/^(\d+) late$/,'$1 don late'],
+ [/^No entries in (\d{4})\.$/,'Nothing enter for $1.'],[/^(\d+) days$/,'$1 days']];
+function trS(s){const k=String(s).trim();if(!k||k.length>300)return null;let v=PCM[k];if(v===undefined)for(const [r,t] of PCMR){if(r.test(k)){v=k.replace(r,t);break}}
+  if(v===undefined||v===k)return null;const i=s.indexOf(k);return s.slice(0,i)+v+s.slice(i+k.length)}
+const TR_SKIP={SCRIPT:1,STYLE:1,TEXTAREA:1,svg:1,SVG:1};
+function trNode(n){if(n.nodeType===3){const p=n.parentNode;if(!p||TR_SKIP[p.nodeName])return;const v=trS(n.data);if(v!==null)n.data=v;return}
+  if(n.nodeType!==1||TR_SKIP[n.nodeName]||n.hasAttribute('data-nt'))return;
+  for(const a of['placeholder','aria-label','title']){const x=n.getAttribute(a);if(x){const v=trS(x);if(v!==null)n.setAttribute(a,v)}}
+  for(const c of[...n.childNodes])trNode(c)}
+let TRO=null;
+function trInit(){document.documentElement.lang=lang()==='pcm'?'pcm':'en';if(TRO||!window.MutationObserver)return;
+  TRO=new MutationObserver(ms=>{if(lang()!=='pcm')return;for(const m of ms)m.addedNodes.forEach(trNode)});TRO.observe(document.body,{childList:true,subtree:true});if(lang()==='pcm')trNode(document.body)}
+function setLang(v){try{if(v==='pcm')localStorage.setItem('daybook-lang','pcm');else localStorage.removeItem('daybook-lang')}catch(e){}document.documentElement.lang=v==='pcm'?'pcm':'en';render();if(v==='pcm')trNode(document.body)}
 
 /* ---------- reports ---------- */
 function reportData(){
@@ -1580,7 +1747,7 @@ function vReport(){
   const tiles=`<div class="tiles"><div class="tile"><span>Opening balance</span><b>${esc(fm(D.open))}</b></div><div class="tile"><span>Total cash in</span><b class="pos">${esc(fm(D.t.i))}</b></div><div class="tile"><span>Total cash out</span><b class="neg">${esc(fm(D.t.o))}</b></div><div class="tile"><span>Final balance</span><b class="${D.final<0?'neg':''}">${esc(fm(D.final))}</b></div></div>`;
   const table=D.rows.length?`<div class="scroll"><table class="stack"><thead><tr><th>Time</th><th>Details</th><th class="n">In</th><th class="n">Out</th><th class="n">Balance</th></tr></thead><tbody>${groups.map(g=>`<tr class="dh"><td colspan="5">${esc(fd(g.d))}</td></tr>`+g.l.map(e=>{const p=partyOf(e);return`<tr><td data-l="Time">${esc(ft(e.time))}</td><td data-l="Details">${esc([p?.name,e.remark,e.category].filter(Boolean).join(' · ')||'—')}${!R.book?` <span class="m">(${esc(book(e.bookId)?.name||'')})</span>`:''}</td><td class="n pos" data-l="In">${e.type==='in'?esc(fm(e.amt)):''}</td><td class="n neg" data-l="Out">${e.type==='out'?esc(fm(e.amt)):''}</td><td class="n" data-l="Balance">${esc(fm(e.bal))}</td></tr>`}).join('')).join('')}</tbody></table></div>`:`<div class="empty"><b>Nothing in this period</b>Pick another book or date range.</div>`;
   app.innerHTML=header('Reports','','','',`<div class="hero"><div class="lab">${esc(D.title||'')}</div><div class="big" style="font-size:clamp(24px,6.5vw,32px)">${esc(D.label)}</div></div>`)+
-   `<main>${S.books.length?ctrl+tiles+`<div class="btns" style="margin-bottom:14px"><button class="btn pri" data-act="pdf" ${D.rows.length||D.open?'':'disabled'}>Download PDF</button><button class="btn" data-act="csv" ${D.rows.length||D.open?'':'disabled'}>Download Excel (CSV)</button></div><div id="dlmsg" class="note" role="status"></div>`+table:'<div class="empty"><b>No books yet</b>Create a book and add entries to see reports here.</div>'}</main>`;
+   `<main>${S.books.length?ctrl+tiles+`<div class="btns" style="margin-bottom:14px"><button class="btn pri" data-act="pdf" ${D.rows.length||D.open?'':'disabled'}>Download PDF</button><button class="btn" data-act="csv" ${D.rows.length||D.open?'':'disabled'}>Download Excel (CSV)</button></div><div id="dlmsg" class="note" role="status"></div>`+table+profitHTML():'<div class="empty"><b>No books yet</b>Create a book and add entries to see reports here.</div>'}</main>`;
   dock.innerHTML=tabs('report');
 }
 
@@ -1615,6 +1782,7 @@ function vSettings(){
   <div class="list">
    ${srow('team',I.ppl,'Business team',S.team.length?S.team.length+(S.team.length===1?' person · ':' people · ')+'add, remove or change roles':'Add, remove or change roles')}
    ${srow('stock',I.box,'Stock',(S.items||[]).length?(S.items.length+(S.items.length===1?' item':' items')+' · add, count or change prices'):'Add items and keep count of what you sell')}
+   ${srow('recur',I.clock,'Monthly costs',recurs().length?recurs().length+(recurs().length===1?' cost':' costs')+' · rent, salaries, data':'Rent, salaries, data and other costs you pay every month')}
    ${srow('bizset',I.biz,'Business settings','Currency, categories, payment modes')}
   </div>
   <div class="sec"><span>General settings</span></div>
@@ -1677,6 +1845,7 @@ function vBizSet(){
   app.innerHTML=header('Business settings','Settings for this business',backBtn(),'')+`<main>
   <div class="f"><label for="sb">Business name (shows on reports)</label><input id="sb" value="${esc(st.biz)}" placeholder="For example, Ada's Provisions" autocomplete="organization"></div>
   <div class="f"><label for="sc">Currency</label><select id="sc">${CUR.map(c=>`<option value="${c.c}" ${st.cur===c.c?'selected':''}>${esc(c.s.trim())} · ${esc(c.n)}</option>`).join('')}</select></div>
+  <div class="f"><label for="sdd">Mark debts as late after</label><select id="sdd">${[3,7,14,30,60].map(n=>`<option value="${n}" ${dueDays()===n?'selected':''}>${n} days</option>`).join('')}</select><div class="note" style="text-align:left;margin-top:4px">People who owe you longer than this show in red.</div></div>
   <div class="list">${srow('bizprof',I.biz,'Business profile','Logo, address, category, contact')}${srow('modes',I.card,'Payment modes',esc(st.modes.join(', ')))}</div>
   <div class="card"><h3>Categories</h3><p>${st.cats.map(esc).join(', ')}</p><div class="btns"><button class="btn" data-act="addcat">Add category</button></div></div>
   </main>`;
@@ -1686,7 +1855,7 @@ function vAppSet(){
   const st=S.settings;
   const cs={off:WEB&&AU.user?'You are offline or the sync did not start. Your records are safe on this phone and sync when you are back online.':'Your records are saved on this device only.',checking:'Checking '+ACCT()+' for a backup…',on:'Your records are also backed up to '+ACCT()+(CL.at?', last at '+new Date(CL.at).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}):'')+'. Receipt photos and files stay on this device.',error:'Some changes are not synced to '+ACCT()+' yet. They are safe on this phone and sync by themselves when you are back online.',full:(WEB?'Your Daybook account':'Your Claude account')+' backup is full. Download a backup file to keep everything safe.'}[CL.state];
   app.innerHTML=header('App settings','',backBtn(),'')+`<main>
-  <div class="f"><label for="slg">Language</label><select id="slg"><option selected>English</option></select><div class="note" style="text-align:left;margin-top:4px">More languages are planned.</div></div>
+  <div class="f"><label for="slg">Language</label><select id="slg" data-nt><option value="en" ${lang()==='en'?'selected':''}>English</option><option value="pcm" ${lang()==='pcm'?'selected':''}>Pidgin (Naija)</option></select><div class="note" style="text-align:left;margin-top:4px">This changes the words on this phone only. Yoruba, Hausa and Igbo are planned.</div></div>
   <div class="f"><label for="sth">Theme</label><select id="sth"><option value="system" ${st.theme==='system'?'selected':''}>Same as my phone</option><option value="light" ${st.theme==='light'?'selected':''}>Light</option><option value="dark" ${st.theme==='dark'?'selected':''}>Dark</option></select></div>
   <div class="card"><h3>PIN lock</h3><p>${st.pin?'Daybook asks for your 4 to 6 digit PIN each time it opens on this device.':'Ask for a PIN each time Daybook opens on this device, so other people using your phone cannot see your books.'}</p>
    <div class="btns">${HASPIN?(st.pin?`<button class="btn" data-act="pinset">Change PIN</button><button class="btn danger" data-act="pinoff">Turn off</button>`:`<button class="btn pri" data-act="pinset">Set a PIN</button>`):'<span class="m">This phone cannot keep a PIN safely.</span>'}</div></div>
@@ -1767,7 +1936,7 @@ async function receiptCanvas(e){
   const logo=st.logo?await loadImg(await imgGet(st.logo)):null;
   const biz=(st.biz||st.name||'Receipt').trim();const sub=[bp.address,bp.phone,bp.email].filter(Boolean).map(String);
   const pt=partyOf(e);const items=Array.isArray(e.items)?e.items.filter(i=>i&&i.name):[];
-  const rows=[];if(pt)rows.push(['Received from',pt.name]);if(e.remark&&!(items.length&&e.remark===itemsText(items)))rows.push(['For',e.remark]);if(e.category&&e.category!==e.remark)rows.push(['Category',e.category]);if(e.mode)rows.push(['Paid by',e.mode]);
+  const rows=[];if(pt)rows.push(['Received from',pt.name]);if(e.remark&&!(items.length&&e.remark===itemsText(items)))rows.push(['For',e.remark]);if(e.category&&e.category!==e.remark)rows.push(['Category',e.category]);if(e.mode)rows.push(['Paid by',e.mode]);if(e.disc>0){rows.push(['Price before discount',fm(e.amt+e.disc)]);rows.push(['Discount','−'+fm(e.disc).replace('−','')])}
   const c=document.createElement('canvas');const x=c.getContext('2d');
   const wrap=(t,w,font)=>{x.font=font;const out=[];let line='';for(const word of String(t).split(/\s+/)){const tr=line?line+' '+word:word;if(x.measureText(tr).width>w&&line){out.push(line);line=word}else line=tr}if(line)out.push(line);return out.length?out:['']};
   // measure height first
@@ -1953,6 +2122,7 @@ function entryForm(type,e){
    <div class="g2"><div class="f"><label for="ed">Date</label><input type="date" id="ed" value="${esc(x.date)}" required></div><div class="f"><label for="et">Time</label><input type="time" id="et" value="${esc(x.time)}"></div></div>
    ${isIn&&(S.items.length||(x.items||[]).length)?`<div class="f"><span class="lbl">Items sold (optional)</span><div id="esi" class="esi"></div><div class="chips mini" id="esp" aria-label="Pick items sold">${S.items.slice().sort((a,c)=>a.name.localeCompare(c.name)).map(i=>`<button type="button" class="chip" data-si="${esc(i.id)}">${esc(i.name)} <span class="m">${esc(qf(i.qty))} left</span></button>`).join('')}</div></div>`:''}
    <div class="f"><label for="ea">Amount (${esc(cur().c)})</label><input id="ea" class="amtin" inputmode="decimal" autocomplete="off" placeholder="${esc(cur().s.trim())}0" value="${x.amt?esc(String(x.amt/100)):''}"><div class="err" id="eaerr" hidden>Enter an amount above zero.</div></div>
+   ${isIn?`<div class="f"><label for="edc">Discount given (optional)</label><input id="edc" inputmode="decimal" autocomplete="off" placeholder="${esc(cur().s.trim())}0" value="${x.disc?esc(String(x.disc/100)):''}"><div class="note" style="text-align:left;margin-top:4px" id="edcn">${x.disc?'Price before discount: '+esc(fm(x.amt+x.disc)):'The amount above is what you got. The discount shows on the receipt.'}</div></div>`:''}
    ${fl.party?`<div class="f"><label for="ep">Party (customer, supplier or staff)</label><input id="ep" list="plist" autocomplete="off" value="${esc(p?.name||'')}" placeholder="Type a name or pick one"><datalist id="plist">${S.parties.map(q=>`<option value="${esc(q.name)}">`).join('')}</datalist>${recP.length&&!e?`<div class="chips mini" aria-label="Recent parties">${recP.map(n=>`<button type="button" class="chip" data-pp="${esc(n)}">${esc(n)}</button>`).join('')}</div>`:''}</div>`:''}
    <div class="f"><label for="er">Remark</label><div class="inrow"><input id="er" value="${esc(x.remark||'')}" placeholder="Item, quantity or what it was for" maxlength="200">${SR?`<button type="button" class="mic" data-act="mic" aria-label="Speak the remark">${I.mic}</button>`:''}</div>${recR.length&&!e?`<div class="chips mini" aria-label="Recent remarks">${recR.map(n=>`<button type="button" class="chip" data-rs="${esc(n)}">${esc(n)}</button>`).join('')}</div>`:''}</div>
    ${fl.files?`<div class="f"><span class="lbl">Receipts and bills (photo or PDF)</span><div class="thumbs" id="eph"><label class="btn filebtn" id="addf">${I.clip}<span>Attach image or PDF</span><input type="file" id="ei" accept="image/*,application/pdf" multiple></label></div></div>`:''}
@@ -1965,12 +2135,14 @@ function entryForm(type,e){
    <div class="btns" style="margin-top:8px">${e?'':'<button type="button" class="btn" data-act="saveadd">Save and add new</button>'}<button class="btn pri" type="submit">Save</button></div>
   </form>`);
   let mode=x.mode;
-  const sel=(x.items||[]).map(l=>Object.assign({},l));let autoAmt=!x.amt||(sel.length&&x.amt===sel.reduce((a,l)=>a+(l.price||0)*l.qty,0));
+  const discV=()=>{const v=Math.round(parseFloat((($('#edc')||{}).value||'').replace(/[^0-9.]/g,''))*100);return v>0?v:0};
+  const discNote=()=>{const n=$('#edcn');if(!n)return;const d=discV(),a=Math.round(parseFloat(($('#ea').value||'').replace(/[^0-9.]/g,''))*100)||0;n.textContent=d?'Price before discount: '+fm(a+d):'The amount above is what you got. The discount shows on the receipt.'};
+  const sel=(x.items||[]).map(l=>Object.assign({},l));let autoAmt=!x.amt||(sel.length&&x.amt===sel.reduce((a,l)=>a+(l.price||0)*l.qty,0)-(x.disc||0));
   const drawSel=()=>{const box=$('#esi');if(!box)return;box.innerHTML=sel.map((l,k)=>{const it=item(l.id);return`<div class="sline"><span class="grow"><b>${esc(l.name)}</b><span class="m">${l.price?esc(fm(l.price))+' each':'No price'}${it?' · '+esc(qf(it.qty+(x.items||[]).filter(o=>o.id===l.id).reduce((a,o)=>a+o.qty,0)-l.qty))+' left after this':''}</span></span><button type="button" class="ib sm" data-sq="${k}" data-d="-1" aria-label="One less">${I.minus}</button><span class="sqn">${esc(qf(l.qty))}</span><button type="button" class="ib sm" data-sq="${k}" data-d="1" aria-label="One more">${I.plus}</button></div>`}).join('');
-    if(autoAmt&&sel.length){const t=sel.reduce((a,l)=>a+(l.price||0)*l.qty,0);if(t>0)$('#ea').value=String(t/100)}};
+    if(autoAmt&&sel.length){const t=sel.reduce((a,l)=>a+(l.price||0)*l.qty,0)-discV();if(t>0)$('#ea').value=String(t/100)}discNote()};
   $('#esp')?.addEventListener('click',ev=>{const c=ev.target.closest('[data-si]');if(!c)return;const it=item(c.dataset.si);if(!it)return;const l=sel.find(z=>z.id===it.id);if(l)l.qty++;else sel.push({id:it.id,name:it.name,qty:1,price:it.price||0});drawSel()});
   $('#esi')?.addEventListener('click',ev=>{const c=ev.target.closest('[data-sq]');if(!c)return;const l=sel[+c.dataset.sq];if(!l)return;l.qty=Math.max(0,l.qty+Number(c.dataset.d));if(!l.qty)sel.splice(+c.dataset.sq,1);drawSel()});
-  $('#ea').addEventListener('input',()=>{autoAmt=false});drawSel();
+  $('#ea').addEventListener('input',()=>{autoAmt=false;discNote()});$('#edc')?.addEventListener('input',()=>{if(autoAmt&&sel.length)drawSel();else discNote()});drawSel();
   const em=$('#em');if(em)em.onclick=ev=>{const c=ev.target.closest('[data-mode]');if(!c)return;mode=mode===c.dataset.mode?'':c.dataset.mode;em.querySelectorAll('[data-mode]').forEach(k=>k.setAttribute('aria-pressed',k.dataset.mode===mode))};
   layer.querySelector('[data-act=addmode]')?.addEventListener('click',ev=>{ev.stopPropagation();const btn=ev.currentTarget;if($('#emn'))return;btn.insertAdjacentHTML('afterend',`<span class="inrow" style="width:100%"><input id="emn" maxlength="30" placeholder="New payment mode" style="min-height:44px;border:1px solid var(--line);border-radius:12px;padding:8px 12px;background:var(--bg)"><button type="button" class="btn pri" id="emok">Add</button></span>`);$('#emn').focus();
     const addM=()=>{const n=$('#emn').value.trim();if(!n)return;if(!S.settings.modes.some(z=>z.toLowerCase()===n.toLowerCase()))S.settings.modes.push(n);mode=n;$('#emn').parentNode.remove();btn.insertAdjacentHTML('beforebegin',`<button type="button" class="chip" data-mode="${esc(n)}" aria-pressed="true">${esc(n)}</button>`);em.querySelectorAll('[data-mode]').forEach(k=>k.setAttribute('aria-pressed',k.dataset.mode===mode))};
@@ -1996,6 +2168,7 @@ function entryForm(type,e){
     if(isIn&&(its.length||(e&&(e.items||[]).length))){if(e)stockMove(e.items,1);stockMove(its,-1)}
     let rmk=$('#er').value.trim();if(its.length&&(!rmk||(e&&(e.items||[]).length&&rmk===itemsText(e.items))))rmk=itemsText(its);
     if(its.length)y.items=its;else delete y.items;
+    const dsc=isIn?discV():0;if(dsc)y.disc=dsc;else delete y.disc;
     Object.assign(y,{bookId:bid,date:$('#ed').value||today(),time:$('#et').value||'',amt,partyId:pid,remark:rmk,category:cat,mode:fl.mode?mode:x.mode,files:pend.files.map(f=>f.id),by:$('#eby')?$('#eby').value:x.by||'',extra});
     if(e){y.edited=Date.now();logA(y.bookId,'edited '+(y.type==='in'?'cash in ':'cash out ')+fm(amt),'')}else{S.entries.push(y);logA(y.bookId,'added '+(y.type==='in'?'cash in ':'cash out ')+fm(amt),y.by)}
     const gone=pend.gone.slice();
@@ -2035,11 +2208,12 @@ function mic(btn){const SR=window.SpeechRecognition||window.webkitSpeechRecognit
 /* ---------- parties ---------- */
 function partyForm(p){
   sheet(`<h2><span class="grow">${p?'Edit party':'Add party'}</span>${p?'<button class="btn ghost danger" data-act="delparty" style="min-height:40px">Delete</button>':''}${xBtn()}</h2>
-  <form id="pf"><div class="f"><label for="pn">Name</label><input id="pn" required maxlength="60" value="${esc(p?.name||'')}"></div>
+  <form id="pf"><div class="f"><label for="pn">Name</label><input id="pn" required maxlength="60" value="${esc(p?.name||'')}">${p?'':contactBtn()}</div>
   <div class="f"><label for="pk">Type</label><select id="pk">${Object.entries(KINDS).map(([k,l])=>`<option value="${k}" ${p?.kind===k?'selected':''}>${l}</option>`).join('')}</select></div>
   <div class="f"><label for="pp">Phone (optional)</label><input id="pp" type="tel" inputmode="tel" maxlength="30" value="${esc(p?.phone||'')}"></div>
   <div class="err" id="pnerr" hidden>A party with that name already exists.</div>
   <div class="btns"><button class="btn pri" type="submit">Save</button></div></form>`);
+  $('#pkc')?.addEventListener('click',()=>pickContact($('#pn'),$('#pp')));
   $('#pf').onsubmit=ev=>{ev.preventDefault();const n=$('#pn').value.trim();if(!n)return;
     if(S.parties.some(z=>z!==p&&z.name.toLowerCase()===n.toLowerCase())){$('#pnerr').hidden=false;return}
     const q=p||{id:nid(),created:Date.now()};Object.assign(q,{name:n,kind:$('#pk').value,phone:$('#pp').value.trim()});if(!p)S.parties.push(q);close();commit()};
@@ -2250,7 +2424,7 @@ const ACT={back,close,
   bookset:()=>go('bookset',V.id),renamebook:()=>bookForm(book(V.id)),roles:rolesInfo,profile:profileSheet,
   bookreport:()=>{const id=V.id;close();R.book=id;if(V.n==='book'){R.r=F.r;R.from=F.from;R.to=F.to}else R.r='all';stack.length=0;V={n:'report'};render();toTop()},
   delbook:()=>{const b=book(V.id);const n=S.entries.filter(e=>e.bookId===b.id).length;confirmBox(`Delete ${b.name} and its ${n} ${n===1?'entry':'entries'}?`,'Delete book',()=>{const es=S.entries.filter(e=>e.bookId===b.id);S.books=S.books.filter(z=>z!==b);S.entries=S.entries.filter(e=>e.bookId!==b.id);V={n:'home'};stack.length=0;commit();toast('Book deleted',()=>{S.books.push(b);S.entries.push(...es);commit()})})},
-  newparty:()=>partyForm(),newitem:()=>itemForm(),dayshare:dayShare,remindwa:()=>remindSheet('wa'),remindsms:()=>remindSheet('sms'),editparty:()=>partyForm(party(V.id)),
+  newparty:()=>partyForm(),newdebt:()=>debtSheet(),newrecur:()=>recurForm(),newitem:()=>itemForm(),dayshare:dayShare,remindwa:()=>remindSheet('wa'),remindsms:()=>remindSheet('sms'),editparty:()=>partyForm(party(V.id)),
   csv:()=>{const D=reportData();saveFile(slug(D.title)+'-report-'+today()+'.csv',makeCSV(D),'#dlmsg')},
   backup:doBackup,
   addcat:()=>{sheet(`<h2><span class="grow">Add category</span>${xBtn()}</h2><form id="cf"><div class="f"><label for="cn">Category name</label><input id="cn" maxlength="40" required></div><div class="btns"><button class="btn pri">Add</button></div></form>`);$('#cf').onsubmit=ev=>{ev.preventDefault();const n=$('#cn').value.trim();if(n&&!S.settings.cats.includes(n))S.settings.cats.push(n);close();commit()}},
@@ -2268,6 +2442,11 @@ document.addEventListener('click',ev=>{
   if(el=g('[data-bt]')){BT=el.dataset.bt;render();return}
   if(el=g('[data-sft]')){SF.type=el.dataset.sft;render();return}
   if(el=g('[data-sent]')){const x=shBook(V.id);const e=x&&x.ents.find(z=>z.id===el.dataset.sent);if(e&&x.d.role==='admin')shEntryForm(e.type,e);return}
+  if(el=g('[data-remind]')){remindQuick(el.dataset.remind);return}
+  if(el=g('[data-radd]')){recurAdd(el.dataset.radd);return}
+  if(el=g('[data-rskip]')){recurSkip(el.dataset.rskip);return}
+  if(el=g('[data-redit]')){const r=recurs().find(z=>z.id===el.dataset.redit);if(r)recurForm(r);return}
+  if(el=g('[data-wlang]')){setLang(el.dataset.wlang);return}
   if(el=g('[data-party]')){go('party',el.dataset.party);return}
   if(el=g('[data-item]')){const it=item(el.dataset.item);if(it)itemForm(it);return}
   if(el=g('[data-ent]')){const e=S.entries.find(z=>z.id===el.dataset.ent);if(e)entryForm(e.type,e);return}
@@ -2290,6 +2469,7 @@ document.addEventListener('click',ev=>{
     if(a==='fieldsof'){const id=el.dataset.gid;close();go('fields',id);return}
     if(a==='mic'){mic(el);return}
     if(a==='pdf'){doPDF(el);return}
+    if(a==='profitpdf'){doProfitPDF(el);return}
     (ACT[a]||(()=>{}))();}
 });
 document.addEventListener('submit',ev=>{
@@ -2317,6 +2497,9 @@ document.addEventListener('change',ev=>{
   else if(t.id==='rf'){R.from=v;render()}else if(t.id==='rt'){R.to=v;render()}
   else if(t.id==='sc'){S.settings.cur=v;S.settings.curPicked=true;commit()}
   else if(t.id==='sth'){S.settings.theme=v;applyTheme();commit()}
+  else if(t.id==='slg'){setLang(v);toast(v==='pcm'?'Daybook go dey talk Pidgin for this phone':'Daybook is in English on this phone')}
+  else if(t.id==='sdd'){S.settings.dueDays=+v||7;commit()}
+  else if(t.id==='ry'){R.y=+v;render()}
   else if(t.dataset&&t.dataset.fld){const b=book(V.id);b.fields[t.dataset.fld]=t.checked;logA(b.id,(t.checked?'turned on ':'turned off ')+FIELDS.find(f=>f[0]===t.dataset.fld)[1].toLowerCase());commit()}
   else if(t.dataset&&'logo' in t.dataset){const f=t.files[0];t.value='';setLogo(f)}
   else if(t.id==='restore'){const f=t.files[0];t.value='';if(f)doRestore(f)}
@@ -2325,7 +2508,7 @@ document.addEventListener('keydown',ev=>{if(ev.key!=='Escape')return;if(HW){hwCl
 
 /* ---------- start ---------- */
 if(window.__dbTest===true)window.__dbTest={get S(){return S},SH};
-splash();autoInstall();
+trInit();splash();autoInstall();
 (async()=>{
   const v=await loadLocal();
   if(valid(v)){S=norm(v)}
